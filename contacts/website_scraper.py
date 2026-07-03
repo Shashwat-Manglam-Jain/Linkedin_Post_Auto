@@ -301,6 +301,29 @@ async def scrape_company_contacts(company_url: str) -> list[dict]:
                 except Exception:
                     continue
 
+            # Phase 1.5: Playwright fallback for JS-rendered pages
+            emails_found = sum(1 for c in all_contacts if c.get("email"))
+            if emails_found < 2:
+                try:
+                    from contacts.playwright_scraper import fetch_page_html
+                    pw_paths = ["", "/about", "/team"]
+                    for path in pw_paths:
+                        try:
+                            html = await fetch_page_html(f"{base_url}{path}")
+                            if not html:
+                                continue
+                            soup = BeautifulSoup(html, "html.parser")
+                            all_contacts.extend(_extract_jsonld_contacts(soup))
+                            all_contacts.extend(_extract_contacts_from_html(soup))
+                            all_contacts.extend(_extract_social_links(soup))
+                        except Exception:
+                            continue
+                    logger.debug("Playwright fallback scraped %d paths for %s", len(pw_paths), base_url[:60])
+                except ImportError:
+                    logger.debug("Playwright not available, skipping JS fallback")
+                except Exception as e:
+                    logger.debug("Playwright fallback failed: %s", e)
+
             # Phase 2: Follow team member links for more contacts
             followed = 0
             seen_urls = set()

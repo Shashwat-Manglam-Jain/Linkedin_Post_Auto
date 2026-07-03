@@ -90,6 +90,24 @@ def init_db():
             CONSTRAINT sent_companies_name_email_key UNIQUE (company_name, email_used)
         )
     """)
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS career_applications (
+            id SERIAL PRIMARY KEY,
+            company_name VARCHAR(255) NOT NULL,
+            job_title VARCHAR(500) DEFAULT '',
+            job_url VARCHAR(1000) NOT NULL,
+            ats_type VARCHAR(50) DEFAULT 'generic',
+            status VARCHAR(50) DEFAULT 'pending',
+            fields_filled INTEGER DEFAULT 0,
+            error TEXT DEFAULT '',
+            applied_at TIMESTAMP DEFAULT NOW(),
+            CONSTRAINT career_apps_company_url_key UNIQUE (company_name, job_url)
+        )
+    """)
+    try:
+        cur.execute("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS needs_manual_apply BOOLEAN DEFAULT FALSE")
+    except Exception:
+        pass
     cur.close()
     logger.info("Neon DB tables initialized")
 
@@ -237,6 +255,78 @@ def get_sent_company_names() -> set:
         return set()
 
 
+def save_career_application(company_name: str, job_title: str, job_url: str,
+                            ats_type: str = "generic", status: str = "pending",
+                            fields_filled: int = 0, error: str = "") -> int | None:
+    try:
+        conn = _get_conn()
+        cur = conn.cursor()
+        cur.execute("""
+            INSERT INTO career_applications (company_name, job_title, job_url, ats_type,
+                                             status, fields_filled, error)
+            VALUES (LOWER(TRIM(%s)), %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (company_name, job_url) DO UPDATE SET
+                status = EXCLUDED.status,
+                fields_filled = EXCLUDED.fields_filled,
+                error = EXCLUDED.error,
+                applied_at = NOW()
+            RETURNING id
+        """, (company_name, job_title, job_url, ats_type, status, fields_filled, error))
+        row = cur.fetchone()
+        cur.close()
+        return row[0] if row else None
+    except Exception as e:
+        logger.debug("save_career_application failed: %s", e)
+        return None
+
+
+def get_career_applied_companies() -> set:
+    try:
+        conn = _get_conn()
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT DISTINCT company_name FROM career_applications
+            WHERE status IN ('applied', 'submitted_unconfirmed')
+        """)
+        names = {row[0] for row in cur.fetchall()}
+        cur.close()
+        return names
+    except Exception as e:
+        logger.debug("get_career_applied_companies failed: %s", e)
+        return set()
+
+
+def mark_needs_manual_apply(job_id: int):
+    try:
+        conn = _get_conn()
+        cur = conn.cursor()
+        cur.execute("UPDATE jobs SET needs_manual_apply = TRUE WHERE id = %s", (job_id,))
+        cur.close()
+    except Exception as e:
+        logger.debug("mark_needs_manual_apply failed: %s", e)
+
+
+def get_manual_apply_jobs() -> list[dict]:
+    try:
+        conn = _get_conn()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        cur.execute("""
+            SELECT j.id, j.title, j.url, j.role_key, j.location,
+                   c.name AS company_name, c.url AS company_url
+            FROM jobs j
+            JOIN companies c ON j.company_id = c.id
+            WHERE j.needs_manual_apply = TRUE
+            ORDER BY j.scraped_at DESC
+            LIMIT 200
+        """)
+        rows = [dict(r) for r in cur.fetchall()]
+        cur.close()
+        return rows
+    except Exception as e:
+        logger.debug("get_manual_apply_jobs failed: %s", e)
+        return []
+
+
 def clear_monthly_scraped():
     try:
         conn = _get_conn()
@@ -246,6 +336,6 @@ def clear_monthly_scraped():
         cur.execute("DELETE FROM jobs")
         cur.execute("DELETE FROM companies")
         cur.close()
-        logger.info("Cleared monthly scraped data (kept sent_companies)")
+        logger.info("Cleared monthly scraped data (kept sent_companies + career_applications)")
     except Exception as e:
         logger.debug("clear_monthly_scraped failed: %s", e)

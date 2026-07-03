@@ -269,8 +269,44 @@ def _find_promising_links(soup: BeautifulSoup, source: str) -> list[str]:
     return links
 
 
+async def _search_with_playwright_fallback(query: str) -> list[dict]:
+    """Fallback: use Playwright browser to search when httpx is blocked."""
+    try:
+        from contacts.playwright_scraper import search_with_playwright
+    except ImportError:
+        logger.debug("Playwright scraper not available for fallback")
+        return []
+
+    try:
+        html = await search_with_playwright(query, engine="duckduckgo")
+        if not html:
+            html = await search_with_playwright(query, engine="bing")
+        if not html:
+            return []
+
+        soup = BeautifulSoup(html, "html.parser")
+        text = soup.get_text(separator=" ", strip=True)
+        contacts = _extract_contacts_from_text(text, "playwright_fallback")
+
+        # Follow promising links using a temporary httpx client
+        promising = _find_promising_links(soup, "playwright_fallback")
+        if promising:
+            async with httpx.AsyncClient(follow_redirects=True) as client:
+                for url in promising[:3]:
+                    page_contacts = await _fetch_page_emails(client, url)
+                    contacts.extend(page_contacts)
+
+        if contacts:
+            logger.info("Playwright fallback found %d contacts for: %s", len(contacts), query[:60])
+        return contacts
+    except Exception as e:
+        logger.debug("Playwright fallback failed for query: %s — %s", query[:60], e)
+        return []
+
+
 async def _search_ddg(client: httpx.AsyncClient, query: str) -> list[dict]:
     contacts = []
+    resp = None
     for attempt in range(2):
         try:
             resp = await client.get(
@@ -280,37 +316,47 @@ async def _search_ddg(client: httpx.AsyncClient, query: str) -> list[dict]:
                 timeout=12,
             )
             if resp.status_code != 200:
+                resp = None
                 if attempt == 0:
                     await asyncio.sleep(1)
                     continue
-                return contacts
+                break
             break
         except Exception:
+            resp = None
             if attempt == 0:
                 await asyncio.sleep(1)
                 continue
-            return contacts
+            break
 
-    soup = BeautifulSoup(resp.text, "html.parser")
-    # Extract from snippets
-    for result in soup.select(".result__snippet, .result__title, .result__body, .result__a"):
-        text = result.get_text(separator=" ", strip=True)
-        contacts.extend(_extract_contacts_from_text(text, "duckduckgo"))
-    # Also extract from result URLs text
-    for a in soup.select("a.result__url"):
-        contacts.extend(_extract_contacts_from_text(a.get_text(strip=True), "duckduckgo"))
+    if resp is not None:
+        soup = BeautifulSoup(resp.text, "html.parser")
+        # Extract from snippets
+        for result in soup.select(".result__snippet, .result__title, .result__body, .result__a"):
+            text = result.get_text(separator=" ", strip=True)
+            contacts.extend(_extract_contacts_from_text(text, "duckduckgo"))
+        # Also extract from result URLs text
+        for a in soup.select("a.result__url"):
+            contacts.extend(_extract_contacts_from_text(a.get_text(strip=True), "duckduckgo"))
 
-    # Follow promising result links to scrape actual pages
-    promising = _find_promising_links(soup, "duckduckgo")
-    for url in promising[:3]:
-        page_contacts = await _fetch_page_emails(client, url)
-        contacts.extend(page_contacts)
+        # Follow promising result links to scrape actual pages
+        promising = _find_promising_links(soup, "duckduckgo")
+        for url in promising[:3]:
+            page_contacts = await _fetch_page_emails(client, url)
+            contacts.extend(page_contacts)
+
+    # Playwright fallback if httpx failed or found nothing
+    if not contacts:
+        logger.debug("DDG httpx returned no results, trying Playwright fallback")
+        pw_contacts = await _search_with_playwright_fallback(query)
+        contacts.extend(pw_contacts)
 
     return contacts
 
 
 async def _search_bing(client: httpx.AsyncClient, query: str) -> list[dict]:
     contacts = []
+    resp = None
     for attempt in range(2):
         try:
             resp = await client.get(
@@ -320,31 +366,40 @@ async def _search_bing(client: httpx.AsyncClient, query: str) -> list[dict]:
                 timeout=12,
             )
             if resp.status_code != 200:
+                resp = None
                 if attempt == 0:
                     await asyncio.sleep(1)
                     continue
-                return contacts
+                break
             break
         except Exception:
+            resp = None
             if attempt == 0:
                 await asyncio.sleep(1)
                 continue
-            return contacts
+            break
 
-    soup = BeautifulSoup(resp.text, "html.parser")
-    # Extract from search result snippets
-    for result in soup.select(".b_algo"):
-        text = result.get_text(separator=" ", strip=True)
-        contacts.extend(_extract_contacts_from_text(text, "bing"))
-    # Also check captions
-    for cap in soup.select(".b_caption p, .b_snippet"):
-        contacts.extend(_extract_contacts_from_text(cap.get_text(separator=" ", strip=True), "bing"))
+    if resp is not None:
+        soup = BeautifulSoup(resp.text, "html.parser")
+        # Extract from search result snippets
+        for result in soup.select(".b_algo"):
+            text = result.get_text(separator=" ", strip=True)
+            contacts.extend(_extract_contacts_from_text(text, "bing"))
+        # Also check captions
+        for cap in soup.select(".b_caption p, .b_snippet"):
+            contacts.extend(_extract_contacts_from_text(cap.get_text(separator=" ", strip=True), "bing"))
 
-    # Follow promising result links to scrape actual pages
-    promising = _find_promising_links(soup, "bing")
-    for url in promising[:3]:
-        page_contacts = await _fetch_page_emails(client, url)
-        contacts.extend(page_contacts)
+        # Follow promising result links to scrape actual pages
+        promising = _find_promising_links(soup, "bing")
+        for url in promising[:3]:
+            page_contacts = await _fetch_page_emails(client, url)
+            contacts.extend(page_contacts)
+
+    # Playwright fallback if httpx failed or found nothing
+    if not contacts:
+        logger.debug("Bing httpx returned no results, trying Playwright fallback")
+        pw_contacts = await _search_with_playwright_fallback(query)
+        contacts.extend(pw_contacts)
 
     return contacts
 
@@ -359,6 +414,13 @@ async def _search_all_engines(client: httpx.AsyncClient, query: str) -> list[dic
     for r in results:
         if isinstance(r, list):
             all_results.extend(r)
+
+    # Extra Playwright fallback if DDG+Bing combined found too few contacts
+    if len(all_results) < 2:
+        logger.debug("DDG+Bing returned only %d contacts, trying extra Playwright fallback", len(all_results))
+        pw_contacts = await _search_with_playwright_fallback(query)
+        all_results.extend(pw_contacts)
+
     return all_results
 
 

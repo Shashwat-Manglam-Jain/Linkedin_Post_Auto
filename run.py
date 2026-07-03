@@ -41,7 +41,9 @@ from resume_templates import get_template
 _neon_ok = False
 try:
     from neon_db import (init_db, save_company, save_job, save_contact,
-                         save_application, mark_company_sent, get_sent_company_names)
+                         save_application, mark_company_sent, get_sent_company_names,
+                         save_career_application, get_career_applied_companies,
+                         mark_needs_manual_apply)
     _HAS_NEON = True
 except ImportError:
     _HAS_NEON = False
@@ -97,6 +99,27 @@ PIPELINES = {
         "scrapers": ["weworkremotely", "workingnomads", "golangjobs",
                       "dribbble", "larajobs", "vuejobs"],
         "email_cap": 110,
+    },
+    "8": {
+        "name": "career-apply-1",
+        "scrapers": ["remoteok", "arbeitnow", "jobicy", "ycjobs"],
+        "email_cap": 0,
+        "career_apply": True,
+        "career_cap": 30,
+    },
+    "9": {
+        "name": "career-apply-2",
+        "scrapers": ["remotive", "himalayas", "wellfound", "arcdev"],
+        "email_cap": 0,
+        "career_apply": True,
+        "career_cap": 30,
+    },
+    "10": {
+        "name": "career-apply-3",
+        "scrapers": ["weworkremotely", "justremote", "builtin", "euremotejobs"],
+        "email_cap": 0,
+        "career_apply": True,
+        "career_cap": 30,
     },
 }
 
@@ -230,14 +253,29 @@ async def _scrape_all(scrapers) -> tuple[list[dict], dict]:
 
 
 _PIPELINE_MAX_SECONDS = 6600  # 110 min (buffer before GitHub 2h limit)
-_SCRAPE_BUDGET = 0.12         # 12% for scraping
-_CONTACT_BUDGET = 0.68        # 68% for contact discovery (main bottleneck)
+_SCRAPE_BUDGET = 0.15         # 15% for scraping
+_CONTACT_BUDGET = 0.40        # 40% for contact discovery
+_CAREER_BUDGET = 0.25         # 25% for career page auto-apply
 _SEND_BUDGET = 0.20           # 20% for sending emails
 
 
 def _time_left(start_time: float) -> float:
     import time
     return max(0, _PIPELINE_MAX_SECONDS - (time.time() - start_time))
+
+
+def _career_resume_generator(role_key: str, job: dict) -> bytes:
+    try:
+        return generate_custom_resume(
+            role_key,
+            job.get("tags", []),
+            job.get("description", ""),
+            job_title=job.get("title", ""),
+            company_name=job.get("company_name", ""),
+        )
+    except Exception:
+        from resume_templates import generate_pdf_resume
+        return generate_pdf_resume(role_key, PROFILE)
 
 
 async def run_pipeline(pipeline_id: str | None = None):
@@ -247,22 +285,30 @@ async def run_pipeline(pipeline_id: str | None = None):
     email_cap = DAILY_EMAIL_CAP
     pipeline_label = "ALL"
     pipeline_cfg = None
+    is_career_pipeline = False
+    career_cap = 0
     if pipeline_id:
         _, pipeline_cfg = _get_pipeline_scrapers(pipeline_id)
         if not pipeline_cfg:
             return
         email_cap = pipeline_cfg.get("email_cap", 15)
+        is_career_pipeline = pipeline_cfg.get("career_apply", False)
+        career_cap = pipeline_cfg.get("career_cap", 0)
         pipeline_label = f"{pipeline_id} ({pipeline_cfg['name']})"
 
     logger.info("=" * 60)
     logger.info("Starting Auto-Apply Pipeline [%s] — %s",
                 pipeline_label, datetime.now(IST).strftime("%Y-%m-%d %H:%M IST"))
-    logger.info("Mode: %s | Email cap: %d | SMTP accounts: %d | Time budget: %dmin",
-                MODE.upper(), email_cap, len(SMTP_ACCOUNTS),
-                _PIPELINE_MAX_SECONDS // 60)
+    if is_career_pipeline:
+        logger.info("Mode: %s | CAREER APPLY pipeline | Career cap: %d | Time budget: %dmin",
+                    MODE.upper(), career_cap, _PIPELINE_MAX_SECONDS // 60)
+    else:
+        logger.info("Mode: %s | Email cap: %d | SMTP accounts: %d | Time budget: %dmin",
+                    MODE.upper(), email_cap, len(SMTP_ACCOUNTS),
+                    _PIPELINE_MAX_SECONDS // 60)
     logger.info("=" * 60)
 
-    if not SMTP_ACCOUNTS:
+    if not SMTP_ACCOUNTS and not is_career_pipeline:
         logger.error("No SMTP accounts configured. Set SMTP_ACCOUNT_1/SMTP_PASSWORD_1 in .env")
         return
 
@@ -281,11 +327,14 @@ async def run_pipeline(pipeline_id: str | None = None):
         "total_scraped": 0, "today_jobs": 0, "filtered_jobs": 0,
         "unique_jobs": 0, "matched_jobs": 0, "contacts_found": 0,
         "emails_attempted": 0, "emails_sent": 0, "emails_failed": 0,
+        "career_attempted": 0, "career_applied": 0, "career_failed": 0,
+        "career_manual": 0,
         "per_source": {}, "per_account": {},
     }
     all_jobs = []
     applications = []
     sent_results = []
+    career_results = []
     report_sent = False
 
     try:
@@ -391,230 +440,341 @@ async def run_pipeline(pipeline_id: str | None = None):
                     logger.debug("DB save failed for %s: %s", job.get("company_name"), e)
             logger.info("Saved %d/%d jobs to Neon DB", db_saved, len(matched))
 
-        # Step 3: Find contacts (budget: 55%)
-        contact_deadline = pipeline_start + _PIPELINE_MAX_SECONDS * (_SCRAPE_BUDGET + _CONTACT_BUDGET)
-        logger.info("\n[Step 3/5] Discovering contacts (budget: %dmin)...",
-                    int(_PIPELINE_MAX_SECONDS * _CONTACT_BUDGET / 60))
+        # Step 3: Find contacts OR career apply (budget depends on pipeline type)
+        if is_career_pipeline:
+            # Career-apply pipelines skip contact finding — go straight to auto-apply
+            logger.info("\n[Step 3/6] Career auto-apply (budget: %dmin)...",
+                        int(_PIPELINE_MAX_SECONDS * (_CONTACT_BUDGET + _CAREER_BUDGET) / 60))
 
-        companies_processed = set()
-        unique_company_jobs = []
-        for job in matched:
-            company_key = job.get("company_name", "").lower().strip()
-            if company_key not in companies_processed:
-                companies_processed.add(company_key)
-                unique_company_jobs.append(job)
+            career_deadline = pipeline_start + _PIPELINE_MAX_SECONDS * (_SCRAPE_BUDGET + _CONTACT_BUDGET + _CAREER_BUDGET)
 
-        _CONTACT_BATCH = 24
+            # Filter to jobs with ATS URLs
+            ats_domains = ["greenhouse.io", "lever.co", "workable.com", "ashbyhq.com", "smartrecruiters.com"]
+            career_jobs = [j for j in matched if j.get("url", "") and
+                           any(d in j["url"].lower() for d in ats_domains)]
 
-        async def _find_for_job(job):
-            try:
-                contacts = await find_contacts(
-                    job.get("company_name", ""),
-                    job.get("company_url", ""),
-                    job_description=job.get("description", ""),
-                )
-                results = []
-                for contact in contacts:
-                    if contact.get("confidence", 0) >= MIN_EMAIL_CONFIDENCE:
-                        results.append({
-                            **job,
-                            "contact_email": contact["email"],
-                            "contact_name": contact.get("name", ""),
-                            "contact_title": contact.get("title", ""),
-                            "contact_confidence": contact["confidence"],
-                        })
-                return results
-            except Exception as e:
-                logger.warning("Contact discovery failed for %s: %s",
-                              job.get("company_name", "?"), e)
-                return []
+            # Also include any job with a career page URL
+            for j in matched:
+                if j not in career_jobs and j.get("url", "").startswith("http"):
+                    career_jobs.append(j)
 
-        for batch_start in range(0, len(unique_company_jobs), _CONTACT_BATCH):
-            if len(applications) >= email_cap:
-                break
-            if _time.time() > contact_deadline:
-                logger.warning("Contact discovery time budget exceeded — moving to send phase")
-                break
-            batch = unique_company_jobs[batch_start:batch_start + _CONTACT_BATCH]
-            batch_results = await asyncio.gather(*[_find_for_job(j) for j in batch])
-            for result_list in batch_results:
-                applications.extend(result_list)
-
-        applications = _dedup_applications(applications)
-        applications.sort(key=lambda a: a.get("contact_confidence", 0), reverse=True)
-        applications = applications[:email_cap]
-        stats["contacts_found"] = len(applications)
-
-        if _neon_ok:
-            for app in applications:
+            # Dedup against already-applied companies
+            already_applied = set()
+            if _neon_ok:
                 try:
-                    company_id = app.get("_db_company_id")
-                    if not company_id:
-                        for job in matched:
-                            if job.get("company_name", "").lower() == app.get("company_name", "").lower():
-                                company_id = job.get("_db_company_id")
-                                break
-                    if company_id:
-                        contact_id = save_contact(
-                            company_id=company_id,
-                            email=app.get("contact_email", ""),
-                            name=app.get("contact_name", ""),
-                            title=app.get("contact_title", ""),
-                            confidence=app.get("contact_confidence", 0),
-                            source="auto_discovery",
-                            verified=True,
-                        )
-                        if contact_id:
-                            app["_db_contact_id"] = contact_id
-                except Exception as e:
-                    logger.debug("DB contact save failed: %s", e)
+                    already_applied = get_career_applied_companies()
+                    already_applied |= sent_names
+                except Exception:
+                    pass
 
-        logger.info("Applications ready: %d verified emails (%.0fs elapsed)",
-                    len(applications), _time.time() - pipeline_start)
+            career_jobs = [j for j in career_jobs
+                           if j.get("company_name", "").lower().strip() not in already_applied]
+            career_jobs = career_jobs[:career_cap * 2]
 
-        # Step 4: Send report ONCE with all job/company data
-        logger.info("\n[Step 4/5] Sending report...")
-        try:
-            send_daily_report(stats, [], applications, all_jobs)
-            report_sent = True
-            logger.info("Report sent!")
-        except Exception as e:
-            logger.error("Failed to send report: %s", e)
+            logger.info("Career apply candidates: %d jobs (cap: %d)", len(career_jobs), career_cap)
 
-        # Step 5: Send emails (budget: 30%)
-        if not applications:
-            logger.info("No applications to send.")
-        else:
-            send_deadline = pipeline_start + _PIPELINE_MAX_SECONDS
-            logger.info("\n[Step 5/5] Sending %d emails (budget: %dmin)...",
-                        len(applications),
-                        int(_PIPELINE_MAX_SECONDS * _SEND_BUDGET / 60))
-            consecutive_bounces = 0
-            MAX_CONSECUTIVE_BOUNCES = 5
-
-            for i, app in enumerate(applications):
-                if _time.time() > send_deadline - 60:
-                    logger.warning("Time budget almost up — stopping sends at %d/%d",
-                                   i, len(applications))
-                    break
-
-                if consecutive_bounces >= MAX_CONSECUTIVE_BOUNCES:
-                    logger.warning("Stopping sends — %d consecutive bounces.", consecutive_bounces)
-                    break
-
-                smtp_account = _get_next_account(i)
-                if not smtp_account:
-                    logger.warning("All SMTP accounts reached daily cap at email %d", i)
-                    break
-
-                role_key = app.get("role_key", "software_engineer")
-                role_title = _get_role_title(role_key)
-                company_name = app.get("company_name", "")
-                hr_name = app.get("contact_name", "")
-                actual_job_title = app.get("title", "")
-
-                job_techs = _extract_job_techs(
-                    app.get("description", ""), app.get("tags", [])
-                )
-                if job_techs:
-                    top_skills = ", ".join(_format_tech(t) for t in job_techs[:5])
-                else:
-                    top_skills = _get_top_skills(role_key)
-
-                job_text = f"{actual_job_title} {app.get('description', '')[:200]}".lower()
-                if any(kw in job_text for kw in ("freelance", "contract", "contractor", "part-time", "part time")):
-                    template_key = "freelance"
-                elif app.get("url"):
-                    template_key = "job_apply"
-                else:
-                    template_key = "cold_outreach"
-                subject, body = compose_email(
-                    hr_name=hr_name,
-                    company_name=company_name,
-                    role_title=role_title,
-                    top_skills=top_skills,
-                    template_key=template_key,
-                    job_title=actual_job_title,
-                )
-
+            if career_jobs:
                 try:
-                    pdf_bytes = generate_custom_resume(
-                        role_key,
-                        app.get("tags", []),
-                        app.get("description", ""),
-                        job_title=app.get("title", ""),
-                        company_name=company_name,
+                    from career.applier import batch_career_apply
+                    career_results = await batch_career_apply(
+                        jobs=career_jobs,
+                        profile=PROFILE,
+                        resume_generator=_career_resume_generator,
+                        max_applies=career_cap,
+                        already_applied=already_applied,
                     )
+
+                    for cr in career_results:
+                        if _neon_ok:
+                            try:
+                                save_career_application(
+                                    company_name=cr.get("company_name", ""),
+                                    job_title=cr.get("job_title", ""),
+                                    job_url=cr.get("url", ""),
+                                    ats_type=cr.get("method", "generic"),
+                                    status=cr.get("status", "failed"),
+                                    fields_filled=cr.get("fields_filled", 0),
+                                    error=cr.get("error", ""),
+                                )
+                            except Exception:
+                                pass
+
+                        if cr.get("status") in ("applied", "submitted_unconfirmed"):
+                            stats["career_applied"] += 1
+                            if _neon_ok:
+                                try:
+                                    mark_company_sent(cr.get("company_name", ""), "career_apply", cr.get("method", ""))
+                                except Exception:
+                                    pass
+                        elif cr.get("status") in ("captcha_blocked", "form_incomplete", "no_form", "no_submit_button"):
+                            stats["career_manual"] += 1
+                            db_job_id = None
+                            for j in matched:
+                                if j.get("company_name", "").lower() == cr.get("company_name", "").lower():
+                                    db_job_id = j.get("_db_job_id")
+                                    break
+                            if db_job_id and _neon_ok:
+                                try:
+                                    mark_needs_manual_apply(db_job_id)
+                                except Exception:
+                                    pass
+                        else:
+                            stats["career_failed"] += 1
+
+                    stats["career_attempted"] = len(career_results)
+
                 except Exception as e:
-                    logger.warning("Custom resume failed for %s: %s", company_name, e)
-                    from resume_templates import generate_pdf_resume
-                    pdf_bytes = generate_pdf_resume(role_key, PROFILE)
-
-                name_slug = PROFILE.get("name", "Resume").replace(" ", "_")
-                role_slug = role_title.replace(" ", "_")
-                pdf_filename = f"{name_slug}_{role_slug}_Resume.pdf"
-
-                result = send_email(
-                    to_email=app["contact_email"],
-                    subject=subject,
-                    body=body,
-                    pdf_bytes=pdf_bytes,
-                    pdf_filename=pdf_filename,
-                    smtp_account=smtp_account,
-                    cc_emails=app.get("cc_emails"),
-                    validate=True,
-                )
-                result["company_name"] = company_name
-                result["role_title"] = role_title
-                sent_results.append(result)
-
-                if _neon_ok:
+                    logger.error("Career apply batch failed: %s", e)
+                finally:
                     try:
-                        db_job_id = app.get("_db_job_id")
-                        db_contact_id = app.get("_db_contact_id")
-                        if db_job_id:
-                            save_application(
-                                job_id=db_job_id,
-                                contact_id=db_contact_id,
-                                status=result["status"],
-                                sent_at=datetime.now(timezone.utc).isoformat() if result["status"] == "sent" else None,
-                                sent_via=result.get("via", ""),
-                                error=result.get("error", ""),
-                            )
-                    except Exception as e:
-                        logger.debug("DB application save failed: %s", e)
+                        from contacts.playwright_scraper import close_browser
+                        await close_browser()
+                    except Exception:
+                        pass
 
-                if result["status"] == "sent":
-                    consecutive_bounces = 0
+            logger.info("Career apply done: %d attempted, %d applied, %d manual, %d failed",
+                        stats["career_attempted"], stats["career_applied"],
+                        stats["career_manual"], stats["career_failed"])
+
+            # Skip Steps 4-5 (report/email) for career pipelines — jump to finally
+            logger.info("\n[Step 4/6] Sending report...")
+            try:
+                send_daily_report(stats, career_results, applications, all_jobs)
+                report_sent = True
+            except Exception as e:
+                logger.error("Failed to send report: %s", e)
+
+        else:
+            # Regular email pipeline — find contacts then send emails
+            contact_deadline = pipeline_start + _PIPELINE_MAX_SECONDS * (_SCRAPE_BUDGET + _CONTACT_BUDGET)
+            logger.info("\n[Step 3/6] Discovering contacts (budget: %dmin)...",
+                        int(_PIPELINE_MAX_SECONDS * _CONTACT_BUDGET / 60))
+
+            companies_processed = set()
+            unique_company_jobs = []
+            for job in matched:
+                company_key = job.get("company_name", "").lower().strip()
+                if company_key not in companies_processed:
+                    companies_processed.add(company_key)
+                    unique_company_jobs.append(job)
+
+            _CONTACT_BATCH = 24
+
+            async def _find_for_job(job):
+                try:
+                    contacts = await find_contacts(
+                        job.get("company_name", ""),
+                        job.get("company_url", ""),
+                        job_description=job.get("description", ""),
+                    )
+                    results = []
+                    for contact in contacts:
+                        if contact.get("confidence", 0) >= MIN_EMAIL_CONFIDENCE:
+                            results.append({
+                                **job,
+                                "contact_email": contact["email"],
+                                "contact_name": contact.get("name", ""),
+                                "contact_title": contact.get("title", ""),
+                                "contact_confidence": contact["confidence"],
+                            })
+                    return results
+                except Exception as e:
+                    logger.warning("Contact discovery failed for %s: %s",
+                                  job.get("company_name", "?"), e)
+                    return []
+
+            for batch_start in range(0, len(unique_company_jobs), _CONTACT_BATCH):
+                if len(applications) >= email_cap:
+                    break
+                if _time.time() > contact_deadline:
+                    logger.warning("Contact discovery time budget exceeded — moving to send phase")
+                    break
+                batch = unique_company_jobs[batch_start:batch_start + _CONTACT_BATCH]
+                batch_results = await asyncio.gather(*[_find_for_job(j) for j in batch])
+                for result_list in batch_results:
+                    applications.extend(result_list)
+
+            applications = _dedup_applications(applications)
+            applications.sort(key=lambda a: a.get("contact_confidence", 0), reverse=True)
+            applications = applications[:email_cap]
+            stats["contacts_found"] = len(applications)
+
+            if _neon_ok:
+                for app in applications:
+                    try:
+                        company_id = app.get("_db_company_id")
+                        if not company_id:
+                            for job in matched:
+                                if job.get("company_name", "").lower() == app.get("company_name", "").lower():
+                                    company_id = job.get("_db_company_id")
+                                    break
+                        if company_id:
+                            contact_id = save_contact(
+                                company_id=company_id,
+                                email=app.get("contact_email", ""),
+                                name=app.get("contact_name", ""),
+                                title=app.get("contact_title", ""),
+                                confidence=app.get("contact_confidence", 0),
+                                source="auto_discovery",
+                                verified=True,
+                            )
+                            if contact_id:
+                                app["_db_contact_id"] = contact_id
+                    except Exception as e:
+                        logger.debug("DB contact save failed: %s", e)
+
+            logger.info("Applications ready: %d verified emails (%.0fs elapsed)",
+                        len(applications), _time.time() - pipeline_start)
+
+            # Step 4: Send report ONCE with all job/company data
+            logger.info("\n[Step 4/6] Sending report...")
+            try:
+                send_daily_report(stats, [], applications, all_jobs)
+                report_sent = True
+                logger.info("Report sent!")
+            except Exception as e:
+                logger.error("Failed to send report: %s", e)
+
+            # Step 5: Send emails (budget: 20%)
+            if not applications:
+                logger.info("No applications to send.")
+            else:
+                send_deadline = pipeline_start + _PIPELINE_MAX_SECONDS
+                logger.info("\n[Step 5/6] Sending %d emails (budget: %dmin)...",
+                            len(applications),
+                            int(_PIPELINE_MAX_SECONDS * _SEND_BUDGET / 60))
+                consecutive_bounces = 0
+                MAX_CONSECUTIVE_BOUNCES = 5
+
+                for i, app in enumerate(applications):
+                    if _time.time() > send_deadline - 60:
+                        logger.warning("Time budget almost up — stopping sends at %d/%d",
+                                       i, len(applications))
+                        break
+
+                    if consecutive_bounces >= MAX_CONSECUTIVE_BOUNCES:
+                        logger.warning("Stopping sends — %d consecutive bounces.", consecutive_bounces)
+                        break
+
+                    smtp_account = _get_next_account(i)
+                    if not smtp_account:
+                        logger.warning("All SMTP accounts reached daily cap at email %d", i)
+                        break
+
+                    role_key = app.get("role_key", "software_engineer")
+                    role_title = _get_role_title(role_key)
+                    company_name = app.get("company_name", "")
+                    hr_name = app.get("contact_name", "")
+                    actual_job_title = app.get("title", "")
+
+                    job_techs = _extract_job_techs(
+                        app.get("description", ""), app.get("tags", [])
+                    )
+                    if job_techs:
+                        top_skills = ", ".join(_format_tech(t) for t in job_techs[:5])
+                    else:
+                        top_skills = _get_top_skills(role_key)
+
+                    job_text = f"{actual_job_title} {app.get('description', '')[:200]}".lower()
+                    if any(kw in job_text for kw in ("freelance", "contract", "contractor", "part-time", "part time")):
+                        template_key = "freelance"
+                    elif app.get("url"):
+                        template_key = "job_apply"
+                    else:
+                        template_key = "cold_outreach"
+                    subject, body = compose_email(
+                        hr_name=hr_name,
+                        company_name=company_name,
+                        role_title=role_title,
+                        top_skills=top_skills,
+                        template_key=template_key,
+                        job_title=actual_job_title,
+                    )
+
+                    try:
+                        pdf_bytes = generate_custom_resume(
+                            role_key,
+                            app.get("tags", []),
+                            app.get("description", ""),
+                            job_title=app.get("title", ""),
+                            company_name=company_name,
+                        )
+                    except Exception as e:
+                        logger.warning("Custom resume failed for %s: %s", company_name, e)
+                        from resume_templates import generate_pdf_resume
+                        pdf_bytes = generate_pdf_resume(role_key, PROFILE)
+
+                    name_slug = PROFILE.get("name", "Resume").replace(" ", "_")
+                    role_slug = role_title.replace(" ", "_")
+                    pdf_filename = f"{name_slug}_{role_slug}_Resume.pdf"
+
+                    result = send_email(
+                        to_email=app["contact_email"],
+                        subject=subject,
+                        body=body,
+                        pdf_bytes=pdf_bytes,
+                        pdf_filename=pdf_filename,
+                        smtp_account=smtp_account,
+                        cc_emails=app.get("cc_emails"),
+                        validate=True,
+                    )
+                    result["company_name"] = company_name
+                    result["role_title"] = role_title
+                    sent_results.append(result)
+
                     if _neon_ok:
                         try:
-                            mark_company_sent(company_name, app["contact_email"], smtp_account["email"])
-                        except Exception:
-                            pass
-                    logger.info("  [%d/%d] Sent to %s (%s) via %s",
-                               i + 1, len(applications), app["contact_email"],
-                               company_name, smtp_account["email"])
-                elif result["status"] == "skipped":
-                    logger.info("  [%d/%d] Skipped %s: %s",
-                               i + 1, len(applications), app["contact_email"],
-                               result.get("error", ""))
-                else:
-                    error = result.get("error", "").lower()
-                    if "does not exist" in error or "550" in error or "user unknown" in error:
-                        consecutive_bounces += 1
-                    else:
-                        consecutive_bounces = 0
-                    logger.warning("  [%d/%d] Failed %s: %s",
-                                  i + 1, len(applications), app["contact_email"],
-                                  result.get("error", ""))
+                            db_job_id = app.get("_db_job_id")
+                            db_contact_id = app.get("_db_contact_id")
+                            if db_job_id:
+                                save_application(
+                                    job_id=db_job_id,
+                                    contact_id=db_contact_id,
+                                    status=result["status"],
+                                    sent_at=datetime.now(timezone.utc).isoformat() if result["status"] == "sent" else None,
+                                    sent_via=result.get("via", ""),
+                                    error=result.get("error", ""),
+                                )
+                        except Exception as e:
+                            logger.debug("DB application save failed: %s", e)
 
-                if result["status"] != "skipped":
-                    delay = random.uniform(SEND_DELAY_MIN, SEND_DELAY_MAX)
-                    await asyncio.sleep(delay)
+                    if result["status"] == "sent":
+                        consecutive_bounces = 0
+                        if _neon_ok:
+                            try:
+                                mark_company_sent(company_name, app["contact_email"], smtp_account["email"])
+                            except Exception:
+                                pass
+                        logger.info("  [%d/%d] Sent to %s (%s) via %s",
+                                   i + 1, len(applications), app["contact_email"],
+                                   company_name, smtp_account["email"])
+                    elif result["status"] == "skipped":
+                        logger.info("  [%d/%d] Skipped %s: %s",
+                                   i + 1, len(applications), app["contact_email"],
+                                   result.get("error", ""))
+                    else:
+                        error = result.get("error", "").lower()
+                        if "does not exist" in error or "550" in error or "user unknown" in error:
+                            consecutive_bounces += 1
+                        else:
+                            consecutive_bounces = 0
+                        logger.warning("  [%d/%d] Failed %s: %s",
+                                      i + 1, len(applications), app["contact_email"],
+                                      result.get("error", ""))
+
+                    if result["status"] != "skipped":
+                        delay = random.uniform(SEND_DELAY_MIN, SEND_DELAY_MAX)
+                        await asyncio.sleep(delay)
 
     except Exception as e:
         logger.error("Pipeline error: %s", e, exc_info=True)
     finally:
+        try:
+            from contacts.playwright_scraper import close_browser
+            await close_browser()
+        except Exception:
+            pass
+
         elapsed = _time.time() - pipeline_start
         sent_ok = [r for r in sent_results if r.get("status") == "sent"]
         sent_fail = [r for r in sent_results if r.get("status") == "failed"]
@@ -632,9 +792,14 @@ async def run_pipeline(pipeline_id: str | None = None):
 
         logger.info("\n" + "=" * 60)
         logger.info("Pipeline Complete! (%.0fs / %dmin)", elapsed, int(elapsed / 60))
-        logger.info("  Sent: %d | Failed: %d | Skipped: %d | Scraped: %d",
-                   len(sent_ok), len(sent_fail), len(sent_skip),
-                   stats["total_scraped"])
+        if is_career_pipeline:
+            logger.info("  Career Applied: %d | Manual: %d | Failed: %d | Scraped: %d",
+                       stats["career_applied"], stats["career_manual"],
+                       stats["career_failed"], stats["total_scraped"])
+        else:
+            logger.info("  Sent: %d | Failed: %d | Skipped: %d | Scraped: %d",
+                       len(sent_ok), len(sent_fail), len(sent_skip),
+                       stats["total_scraped"])
         logger.info("=" * 60)
 
 

@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pipeline_id: ['1', '2', '3', '4', '5', '6', '7']
+        pipeline_id: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']
     name: "Pipeline ${{ matrix.pipeline_id }}"
 
     steps:
@@ -45,8 +45,8 @@ jobs:
         if: steps.check.outputs.skip == 'false'
         run: pip install -r requirements.txt
 
-      - name: Install Playwright browser (pipeline 6 only)
-        if: steps.check.outputs.skip == 'false' && matrix.pipeline_id == '6'
+      - name: Install Playwright browser (pipelines 6-10)
+        if: steps.check.outputs.skip == 'false' && (matrix.pipeline_id == '6' || matrix.pipeline_id == '8' || matrix.pipeline_id == '9' || matrix.pipeline_id == '10')
         run: playwright install --with-deps chromium
 
       - name: "Run pipeline ${{ matrix.pipeline_id }}"

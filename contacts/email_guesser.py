@@ -85,6 +85,7 @@ def guess_emails(
             return candidates
 
         patterns = [
+            # High confidence — most common patterns globally
             (f"{first}.{last}@{domain}", 0.55) if last else None,
             (f"{first}@{domain}", 0.45),
             (f"{first[0]}{last}@{domain}", 0.40) if last else None,
@@ -95,6 +96,17 @@ def guess_emails(
             (f"{last}@{domain}", 0.30) if last else None,
             (f"{first}-{last}@{domain}", 0.30) if last else None,
             (f"{first[0]}{first[1] if len(first) > 1 else ''}{last}@{domain}", 0.28) if last and len(first) > 1 else None,
+            # International patterns (UK/AU/EU conventions)
+            (f"{last}{first[0]}@{domain}", 0.27) if last else None,
+            (f"{last}{first}@{domain}", 0.26) if last else None,
+            (f"{last}_{first}@{domain}", 0.25) if last else None,
+            (f"{last}-{first}@{domain}", 0.24) if last else None,
+            (f"{first}.{last[0]}@{domain}", 0.22) if last else None,
+            (f"{first}{last[0]}@{domain}", 0.20) if last else None,
+            (f"{last}.{first[0]}@{domain}", 0.18) if last else None,
+            (f"{first[0]}{last[0]}@{domain}", 0.15) if last else None,
+            (f"{first[0]}.{first[1:]}.{last}@{domain}", 0.14) if last and len(first) > 1 else None,
+            (f"{last}{first[0]}{first[1]}@{domain}", 0.12) if last and len(first) > 1 else None,
         ]
         for entry in patterns:
             if entry is None:

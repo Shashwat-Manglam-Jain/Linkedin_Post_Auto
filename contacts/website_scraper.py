@@ -97,7 +97,13 @@ def _extract_jsonld_contacts(soup: BeautifulSoup) -> list[dict]:
                         "source": "website",
                     })
 
-                for member in item.get("member", []) + item.get("employee", []):
+                members = item.get("member", [])
+                employees = item.get("employee", [])
+                if not isinstance(members, list):
+                    members = [members] if isinstance(members, dict) else []
+                if not isinstance(employees, list):
+                    employees = [employees] if isinstance(employees, dict) else []
+                for member in members + employees:
                     if isinstance(member, dict):
                         contacts.append({
                             "name": member.get("name", ""),
@@ -226,15 +232,15 @@ def _extract_contacts_from_html(soup: BeautifulSoup) -> list[dict]:
 
 def _find_team_member_links(soup: BeautifulSoup, base_url: str) -> list[str]:
     """Find links to individual team member pages from a team/about page."""
+    from urllib.parse import urljoin
     links = []
     team_keywords = ["team", "people", "about", "staff", "member", "leadership", "founder", "bio"]
     for a in soup.find_all("a", href=True):
         href = a["href"]
-        # Make absolute
-        if href.startswith("/"):
-            href = base_url + href
-        elif not href.startswith("http"):
-            continue
+        if not href.startswith("http"):
+            href = urljoin(base_url + "/", href)
+            if not href.startswith("http"):
+                continue
         # Only follow links on the same domain
         if base_url.split("//")[-1].split("/")[0] not in href:
             continue

@@ -7,10 +7,16 @@ def _env(key, default=""):
     return os.getenv(key, default)
 
 def _env_int(key, default=0):
-    return int(os.getenv(key, str(default)))
+    try:
+        return int(os.getenv(key, str(default)))
+    except (ValueError, TypeError):
+        return default
 
 def _env_float(key, default=0.0):
-    return float(os.getenv(key, str(default)))
+    try:
+        return float(os.getenv(key, str(default)))
+    except (ValueError, TypeError):
+        return default
 
 PROFILE = {
     "name": _env("YOUR_NAME"),

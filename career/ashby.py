@@ -78,7 +78,7 @@ async def apply_ashby(page, url: str, profile: dict, resume_path: str | None) ->
                     value = profile.get("last_name", "")
                 elif any(k in ident for k in ["full name", "your name", "candidate name"]):
                     value = profile.get("full_name", "")
-                elif ident.strip() and "name" in ident and "first" not in ident and "last" not in ident and "company" not in ident:
+                elif ident.strip() and any(k in ident for k in ["full name", "your name", "candidate name", "applicant name"]):
                     value = profile.get("full_name", "")
                 elif "email" in ident and "notify" not in ident and "alert" not in ident:
                     value = profile.get("email", "")
@@ -99,8 +99,8 @@ async def apply_ashby(page, url: str, profile: dict, resume_path: str | None) ->
                     await inp.fill(value)
                     filled += 1
 
-            except Exception:
-                pass
+            except Exception as e:
+                logger.debug("  Ashby field fill error: %s", e)
 
         # Resume upload — Ashby may use drag-drop zones, but the underlying file input still exists
         if resume_path:
@@ -154,7 +154,10 @@ async def apply_ashby(page, url: str, profile: dict, resume_path: str | None) ->
             ]):
                 result["status"] = "applied"
                 logger.info("  Ashby: application submitted successfully")
-            elif any(kw in page_text for kw in ["error", "required", "invalid"]):
+            elif any(kw in page_text for kw in [
+                "please fix", "field is required", "invalid email",
+                "please enter", "form has errors",
+            ]):
                 result["status"] = "submit_error"
                 result["error"] = "Form validation error after submit"
             else:

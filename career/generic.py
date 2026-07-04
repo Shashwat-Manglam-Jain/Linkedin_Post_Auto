@@ -113,8 +113,8 @@ async def apply_generic(page, url: str, profile: dict, resume_path: str | None) 
                     await inp.fill(value)
                     filled += 1
 
-            except Exception:
-                pass
+            except Exception as e:
+                logger.debug("  Generic field fill error: %s", e)
 
         # Resume upload
         if resume_path:
@@ -164,7 +164,8 @@ async def apply_generic(page, url: str, profile: dict, resume_path: str | None) 
             await page.wait_for_timeout(5000)
             page_text = (await page.content()).lower()
             if any(kw in page_text for kw in [
-                "thank you", "received", "successfully", "submitted",
+                "thank you", "application received", "successfully submitted",
+                "application has been", "we received your", "thanks for applying",
             ]):
                 result["status"] = "applied"
                 logger.info("  Generic: application submitted")

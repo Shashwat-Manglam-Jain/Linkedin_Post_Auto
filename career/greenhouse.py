@@ -63,8 +63,8 @@ async def apply_greenhouse(page, url: str, profile: dict, resume_path: str | Non
                 if el and await el.is_visible():
                     await el.fill(value)
                     filled += 1
-            except Exception:
-                pass
+            except Exception as e:
+                logger.debug("  Greenhouse field %s fill error: %s", selector, e)
 
         # LinkedIn / GitHub / Portfolio URL fields
         for selector, value in [
@@ -79,8 +79,8 @@ async def apply_greenhouse(page, url: str, profile: dict, resume_path: str | Non
                 if el and await el.is_visible():
                     await el.fill(value)
                     filled += 1
-            except Exception:
-                pass
+            except Exception as e:
+                logger.debug("  Greenhouse link field %s fill error: %s", selector, e)
 
         # Resume upload
         if resume_path:
@@ -126,7 +126,10 @@ async def apply_greenhouse(page, url: str, profile: dict, resume_path: str | Non
             ]):
                 result["status"] = "applied"
                 logger.info("  Greenhouse: application submitted successfully")
-            elif any(kw in page_text for kw in ["error", "required", "invalid"]):
+            elif any(kw in page_text for kw in [
+                "please fix", "field is required", "invalid email",
+                "please enter", "form has errors",
+            ]):
                 result["status"] = "submit_error"
                 result["error"] = "Form validation error after submit"
             else:

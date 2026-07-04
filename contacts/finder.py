@@ -223,22 +223,51 @@ def _mailcheck_is_bad(data: dict | None) -> bool:
 # =====================================================
 _catchall_cache: dict[str, bool] = {}
 
+_port25_available: bool | None = None
 
-def _smtp_verify(email: str) -> bool:
+
+def _check_port25() -> bool:
+    """Test if outbound port 25 is reachable (blocked on GitHub Actions)."""
+    global _port25_available
+    if _port25_available is not None:
+        return _port25_available
+    import socket
+    try:
+        sock = socket.create_connection(("aspmx.l.google.com", 25), timeout=5)
+        sock.close()
+        _port25_available = True
+    except (socket.timeout, ConnectionRefusedError, OSError):
+        _port25_available = False
+        logger.info("Port 25 blocked — SMTP verification disabled (CI environment detected)")
+    return _port25_available
+
+
+def _smtp_verify(email: str) -> bool | None:
+    """Returns True (verified), False (rejected by server), None (port 25 blocked)."""
+    if not _check_port25():
+        return None
     try:
         from email_validator import validate_email_full
         ok, reason, checks = validate_email_full(email, skip_smtp=False)
         if not ok:
+            smtp_check = checks.get("smtp_rcpt", {})
+            smtp_reason = smtp_check.get("reason", reason)
+            if "unreachable" in smtp_reason.lower() or "timeout" in smtp_reason.lower():
+                logger.debug("  SMTP unreachable %s: %s", email, smtp_reason)
+                return None
             logger.info("  SMTP reject %s: %s", email, reason)
             return False
         smtp_check = checks.get("smtp_rcpt", {})
         if not smtp_check.get("ok", True):
-            logger.info("  SMTP reject %s: %s", email, smtp_check.get("reason", ""))
+            smtp_reason = smtp_check.get("reason", "")
+            if "unreachable" in smtp_reason.lower() or "timeout" in smtp_reason.lower():
+                return None
+            logger.info("  SMTP reject %s: %s", email, smtp_reason)
             return False
         return True
     except Exception as e:
         logger.debug("  SMTP verify error %s: %s", email, e)
-        return False
+        return None
 
 
 _mx_provider_cache: dict[str, tuple[str, bool]] = {}
@@ -262,9 +291,12 @@ def _get_mx_provider(domain: str) -> tuple[str, bool]:
         return "unknown", False
 
 
-def _is_catchall(domain: str) -> bool:
+def _is_catchall(domain: str) -> bool | None:
+    """Returns True (catch-all), False (not catch-all), None (can't determine — port 25 blocked)."""
     if domain in _catchall_cache:
         return _catchall_cache[domain]
+    if not _check_port25():
+        return None
     try:
         from email_validator import is_catchall_domain, check_mx
         ok, _, mx_hosts = check_mx(domain)
@@ -318,43 +350,52 @@ async def _verify_email_fortress(email: str, company_domain: str,
     # Layer 6: MX provider classification
     provider, is_reliable = _get_mx_provider(email_domain)
 
-    # Layer 7: Catch-all detection
-    is_catchall = _is_catchall(email_domain)
+    if provider == "parked":
+        logger.info("  PARKED REJECT %s: domain is parked", email)
+        return False
 
-    if is_catchall:
-        # Catch-all domains NEVER bounce — they accept everything.
-        # Safe to send to: won't cause "address not found" errors.
+    # Layer 7: Catch-all detection
+    catchall_result = _is_catchall(email_domain)
+
+    if catchall_result is True:
         if is_from_source:
             logger.info("  CATCH-ALL OK %s: found email, catch-all won't bounce", email)
             return True
-        # Guessed name-based emails on catch-all: allow (won't bounce)
         if not any(local.startswith(p) for p in _JOB_EMAIL_PREFIXES):
             logger.info("  CATCH-ALL OK %s: name-based guess, catch-all won't bounce", email)
             return True
-        # Generic prefixes (careers@, hr@) on catch-all: also safe
         logger.info("  CATCH-ALL OK %s: generic email, catch-all won't bounce", email)
+        return True
+
+    if catchall_result is None:
+        # Port 25 blocked (CI) — can't determine catch-all or do SMTP.
+        # Trust domain match + MX + API checks that already passed.
+        if is_from_source:
+            logger.info("  CI-ACCEPT %s: found email, all non-SMTP checks passed (provider=%s)", email, provider)
+            return True
+        if not any(local.startswith(p) for p in _JOB_EMAIL_PREFIXES):
+            logger.info("  CI-ACCEPT %s: name-based guess, MX valid (provider=%s)", email, provider)
+            return True
+        logger.info("  CI-ACCEPT %s: generic email, MX valid (provider=%s)", email, provider)
         return True
 
     # Layer 8: SMTP RCPT TO verification
     if is_reliable:
-        # Google-hosted: SMTP RCPT TO is trustworthy
-        if not _smtp_verify(email):
-            return False
-        return True
+        smtp_result = _smtp_verify(email)
+        if smtp_result is True:
+            return True
+        if smtp_result is None:
+            if is_from_source:
+                logger.info("  SMTP-UNREACHABLE OK %s: found email, trusting source (provider=%s)", email, provider)
+                return True
+            logger.info("  SMTP-UNREACHABLE OK %s: guessed on reliable provider, MX valid", email)
+            return True
+        return False
 
-    # Unreliable provider (Microsoft, ImprovMX, Mimecast, parked, unknown)
-    # SMTP RCPT TO will say "OK" but email may bounce later
     if not is_from_source:
         logger.info("  PROVIDER REJECT %s: guessed email on %s (unreliable SMTP)", email, provider)
         return False
 
-    # Email found from real source on unreliable provider — trust the source.
-    # Port 25 is often blocked to non-Google MX servers, so SMTP will fail
-    # even for valid addresses. Since this email was actually found (search/
-    # scrape/job description), all other checks passed, accept it.
-    if provider == "parked":
-        logger.info("  PARKED REJECT %s: domain is parked (%s)", email, provider)
-        return False
     logger.info("  SOURCE-TRUSTED %s: found email on %s — accepting (all other checks passed)", email, provider)
     return True
 
@@ -509,22 +550,11 @@ async def find_contacts(company_name: str, company_url: str, job_description: st
             names_without_email.append(c)
 
     guessed = []
-    is_domain_catchall = _is_catchall(domain)
+    catchall_result = _is_catchall(domain)
+    is_domain_catchall = catchall_result is True
+    catchall_unknown = catchall_result is None
 
-    if not is_domain_catchall:
-        seen_names = set()
-        for c in names_without_email:
-            name = c["name"]
-            if name.lower() in seen_names:
-                continue
-            seen_names.add(name.lower())
-            candidates = guess_emails(company_name, company_url, name)
-            for g in candidates[:6]:
-                if not _is_bad_email(g["email"]) and _email_matches_domain(g["email"], domain):
-                    g["name"] = name
-                    g["title"] = c.get("title", "")
-                    guessed.append(g)
-    else:
+    if is_domain_catchall:
         seen_names = set()
         for c in names_without_email:
             name = c["name"]
@@ -537,6 +567,19 @@ async def find_contacts(company_name: str, company_url: str, job_description: st
                     g["name"] = name
                     g["title"] = c.get("title", "")
                     g["source"] = "guess_named_catchall"
+                    guessed.append(g)
+    else:
+        seen_names = set()
+        for c in names_without_email:
+            name = c["name"]
+            if name.lower() in seen_names:
+                continue
+            seen_names.add(name.lower())
+            candidates = guess_emails(company_name, company_url, name)
+            for g in candidates[:6]:
+                if not _is_bad_email(g["email"]) and _email_matches_domain(g["email"], domain):
+                    g["name"] = name
+                    g["title"] = c.get("title", "")
                     guessed.append(g)
 
     # Merge desc_valid + search/scrape results, then verify
@@ -561,7 +604,7 @@ async def find_contacts(company_name: str, company_url: str, job_description: st
                 break
             if g["email"].lower() in valid_emails:
                 continue
-            source_flag = is_domain_catchall
+            source_flag = is_domain_catchall or catchall_unknown
             if await _verify_email_fortress(g["email"], domain, is_from_source=source_flag):
                 valid.append(g)
                 valid_emails.add(g["email"].lower())
@@ -578,19 +621,20 @@ async def find_contacts(company_name: str, company_url: str, job_description: st
         provider, is_reliable = _get_mx_provider(domain)
         if provider == "parked":
             logger.info("[%s] Skipping generic emails — domain is parked", company_name)
-        elif is_domain_catchall:
+        elif is_domain_catchall or catchall_unknown:
             for prefix, conf in _GENERIC_PREFIXES:
                 if len(valid) >= MAX_EMAILS_PER_COMPANY:
                     break
                 candidate = f"{prefix}@{domain}"
                 if candidate not in valid_emails:
+                    src = "generic_catchall" if is_domain_catchall else "generic_ci_mx_valid"
                     valid.append({
                         "email": candidate, "name": "",
                         "title": f"{prefix.title()} Department",
-                        "confidence": conf, "source": "generic_catchall",
+                        "confidence": conf, "source": src,
                     })
                     valid_emails.add(candidate)
-                    logger.info("[%s]   GENERIC CATCHALL: %s (won't bounce)", company_name, candidate)
+                    logger.info("[%s]   GENERIC OK: %s (provider=%s)", company_name, candidate, provider)
         else:
             for prefix, conf in _GENERIC_PREFIXES:
                 if len(valid) >= MAX_EMAILS_PER_COMPANY:
@@ -598,7 +642,8 @@ async def find_contacts(company_name: str, company_url: str, job_description: st
                 candidate = f"{prefix}@{domain}"
                 if candidate in valid_emails:
                     continue
-                if _smtp_verify(candidate):
+                smtp_result = _smtp_verify(candidate)
+                if smtp_result is True:
                     valid.append({
                         "email": candidate, "name": "",
                         "title": f"{prefix.title()} Department",
@@ -606,10 +651,13 @@ async def find_contacts(company_name: str, company_url: str, job_description: st
                     })
                     valid_emails.add(candidate)
                     logger.info("[%s]   GENERIC VERIFIED: %s (provider=%s)", company_name, candidate, provider)
+                elif smtp_result is False:
+                    continue
 
     if not valid:
         logger.info("[%s] No verified emails (found=%d, guessed=%d, catchall=%s)",
-                    company_name, len(all_with_email), len(guessed), is_domain_catchall)
+                    company_name, len(all_with_email), len(guessed),
+                    "unknown" if catchall_unknown else str(is_domain_catchall))
         return []
 
     logger.info("[%s] Final: %d verified (found=%d, guessed=%d)",

@@ -2,7 +2,7 @@ import re
 import logging
 import hashlib
 from datetime import datetime, timezone
-from time import mktime
+import calendar
 
 import feedparser
 
@@ -23,7 +23,7 @@ def _struct_time_to_dt(st) -> datetime | None:
     if not st:
         return None
     try:
-        return datetime.fromtimestamp(mktime(st), tz=timezone.utc)
+        return datetime.fromtimestamp(calendar.timegm(st), tz=timezone.utc)
     except Exception:
         return None
 
@@ -69,7 +69,7 @@ class WeWorkRemotelyScraper(BaseScraper):
                         title=title,
                         company_name=company,
                         description=_strip_html(getattr(entry, "summary", "")),
-                        posted_at=pub_dt.isoformat() if pub_dt else None,
+                        posted_at=pub_dt.isoformat() if pub_dt else "",
                         location="Remote",
                     ))
             return jobs

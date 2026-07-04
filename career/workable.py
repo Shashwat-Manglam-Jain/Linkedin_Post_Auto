@@ -51,8 +51,8 @@ async def apply_workable(page, url: str, profile: dict, resume_path: str | None)
                 if el and await el.is_visible():
                     await el.fill(value)
                     filled += 1
-            except Exception:
-                pass
+            except Exception as e:
+                logger.debug("  Workable field %s fill error: %s", selector, e)
 
         # Fallback: fill by placeholder / aria-label / name patterns
         if filled < 3:
@@ -103,8 +103,8 @@ async def apply_workable(page, url: str, profile: dict, resume_path: str | None)
                         await inp.fill(value)
                         filled += 1
 
-                except Exception:
-                    pass
+                except Exception as e:
+                    logger.debug("  Workable fallback field fill error: %s", e)
 
         # Resume upload
         if resume_path:
@@ -153,7 +153,10 @@ async def apply_workable(page, url: str, profile: dict, resume_path: str | None)
             ]):
                 result["status"] = "applied"
                 logger.info("  Workable: application submitted successfully")
-            elif any(kw in page_text for kw in ["error", "required", "invalid"]):
+            elif any(kw in page_text for kw in [
+                "please fix", "field is required", "invalid email",
+                "please enter", "form has errors",
+            ]):
                 result["status"] = "submit_error"
                 result["error"] = "Form validation error after submit"
             else:

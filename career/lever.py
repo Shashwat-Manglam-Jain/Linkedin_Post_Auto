@@ -55,7 +55,6 @@ async def apply_lever(page, url: str, profile: dict, resume_path: str | None) ->
             ("input[name='urls[LinkedIn]']", profile.get("linkedin", "")),
             ("input[name='urls[GitHub]']", profile.get("github", "")),
             ("input[name='urls[Portfolio]']", profile.get("portfolio", "")),
-            ("input[name='urls[Other]']", profile.get("portfolio", "")),
         ]
 
         for selector, value in lever_fields:
@@ -66,8 +65,8 @@ async def apply_lever(page, url: str, profile: dict, resume_path: str | None) ->
                 if el and await el.is_visible():
                     await el.fill(value)
                     filled += 1
-            except Exception:
-                pass
+            except Exception as e:
+                logger.debug("  Lever field %s fill error: %s", selector, e)
 
         # Fallback: fill by placeholder text
         if filled < 3:
@@ -88,8 +87,8 @@ async def apply_lever(page, url: str, profile: dict, resume_path: str | None) ->
                             await inp.fill(val)
                             filled += 1
                             break
-                except Exception:
-                    pass
+                except Exception as e:
+                    logger.debug("  Lever placeholder fill error: %s", e)
 
         # Resume upload
         if resume_path:

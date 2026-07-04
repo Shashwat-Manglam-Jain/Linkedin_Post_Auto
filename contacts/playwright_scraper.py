@@ -15,6 +15,8 @@ logger = logging.getLogger(__name__)
 
 _browser = None
 _playwright_ctx = None
+_browser_lock = asyncio.Lock()
+_page_semaphore = asyncio.Semaphore(6)
 
 USER_AGENTS = [
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
@@ -44,23 +46,26 @@ async def get_browser():
     global _browser, _playwright_ctx
     if _browser and _browser.is_connected():
         return _browser
-    try:
-        from playwright.async_api import async_playwright
-        _playwright_ctx = await async_playwright().__aenter__()
-        _browser = await _playwright_ctx.chromium.launch(
-            headless=True,
-            args=[
-                "--disable-blink-features=AutomationControlled",
-                "--no-sandbox",
-                "--disable-dev-shm-usage",
-                "--disable-gpu",
-            ],
-        )
-        logger.info("Playwright browser launched")
-        return _browser
-    except Exception as e:
-        logger.warning("Playwright browser launch failed: %s", e)
-        return None
+    async with _browser_lock:
+        if _browser and _browser.is_connected():
+            return _browser
+        try:
+            from playwright.async_api import async_playwright
+            _playwright_ctx = await async_playwright().__aenter__()
+            _browser = await _playwright_ctx.chromium.launch(
+                headless=True,
+                args=[
+                    "--disable-blink-features=AutomationControlled",
+                    "--no-sandbox",
+                    "--disable-dev-shm-usage",
+                    "--disable-gpu",
+                ],
+            )
+            logger.info("Playwright browser launched")
+            return _browser
+        except Exception as e:
+            logger.warning("Playwright browser launch failed: %s", e)
+            return None
 
 
 async def _new_page():
@@ -81,50 +86,52 @@ async def _new_page():
 async def fetch_page_html(url: str, wait_for: str = "networkidle",
                           timeout: int = 20000) -> str:
     """Fetch a page with full JS rendering. Returns HTML string."""
-    page = await _new_page()
-    if not page:
-        return ""
-    try:
-        await page.goto(url, wait_until=wait_for, timeout=timeout)
-        await page.wait_for_timeout(1500)
-        html = await page.content()
-        return html
-    except Exception as e:
-        logger.debug("Playwright fetch failed for %s: %s", url[:60], e)
-        return ""
-    finally:
+    async with _page_semaphore:
+        page = await _new_page()
+        if not page:
+            return ""
         try:
-            await page.context.close()
-        except Exception:
-            pass
+            await page.goto(url, wait_until=wait_for, timeout=timeout)
+            await page.wait_for_timeout(1500)
+            html = await page.content()
+            return html
+        except Exception as e:
+            logger.debug("Playwright fetch failed for %s: %s", url[:60], e)
+            return ""
+        finally:
+            try:
+                await page.context.close()
+            except Exception:
+                pass
 
 
 async def search_with_playwright(query: str, engine: str = "duckduckgo") -> str:
     """Run a search query with a real browser. Returns raw HTML of results page."""
-    page = await _new_page()
-    if not page:
-        return ""
+    async with _page_semaphore:
+        page = await _new_page()
+        if not page:
+            return ""
 
-    urls = {
-        "duckduckgo": f"https://html.duckduckgo.com/html/?q={query}",
-        "bing": f"https://www.bing.com/search?q={query}",
-        "google": f"https://www.google.com/search?q={query}",
-    }
-    url = urls.get(engine, urls["duckduckgo"])
+        urls = {
+            "duckduckgo": f"https://html.duckduckgo.com/html/?q={query}",
+            "bing": f"https://www.bing.com/search?q={query}",
+            "google": f"https://www.google.com/search?q={query}",
+        }
+        url = urls.get(engine, urls["duckduckgo"])
 
-    try:
-        await page.goto(url, wait_until="networkidle", timeout=20000)
-        await page.wait_for_timeout(2000)
-        html = await page.content()
-        return html
-    except Exception as e:
-        logger.debug("Playwright search failed (%s): %s", engine, e)
-        return ""
-    finally:
         try:
-            await page.context.close()
-        except Exception:
-            pass
+            await page.goto(url, wait_until="networkidle", timeout=20000)
+            await page.wait_for_timeout(2000)
+            html = await page.content()
+            return html
+        except Exception as e:
+            logger.debug("Playwright search failed (%s): %s", engine, e)
+            return ""
+        finally:
+            try:
+                await page.context.close()
+            except Exception:
+                pass
 
 
 async def scrape_linkedin_public(company_name: str) -> list[dict]:

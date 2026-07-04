@@ -4,7 +4,7 @@ import smtplib
 import logging
 from email.message import EmailMessage
 from config import SMTP_ACCOUNTS, PER_ACCOUNT_CAP, PROFILE
-from email_validator import validate_email_full, validate_email_list
+from email_validator import validate_email_full
 
 logger = logging.getLogger(__name__)
 
@@ -111,6 +111,9 @@ def compose_email(hr_name: str, company_name: str, role_title: str,
                   top_skills: str, template_key: str = "job_apply",
                   job_title: str = "") -> tuple[str, str]:
     tmpl = MESSAGE_TEMPLATES.get(template_key, MESSAGE_TEMPLATES["job_apply"])
+    company_name = company_name or ""
+    hr_name = hr_name or ""
+    job_title = job_title or ""
     at_company = f" at {company_name}" if company_name.strip() else ""
     linkedin = PROFILE.get("linkedin", "")
     if linkedin and not linkedin.startswith("http"):
@@ -169,7 +172,7 @@ def send_email(to_email: str, subject: str, body: str,
                 "via": "skipped"}
 
     if validate:
-        to_ok, to_reason, _ = validate_email_full(to_email, smtp_account["email"])
+        to_ok, to_reason, _ = validate_email_full(to_email, smtp_account["email"], skip_smtp=True)
         if not to_ok:
             logger.warning("Validation failed for %s: %s", to_email, to_reason)
             return {"email": to_email, "cc": cc_emails or [], "status": "failed",

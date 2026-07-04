@@ -1,7 +1,5 @@
 import re
-import asyncio
 import logging
-from datetime import datetime, timezone
 
 from .base import BaseScraper
 

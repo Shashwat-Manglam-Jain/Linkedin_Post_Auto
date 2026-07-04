@@ -1,5 +1,3 @@
-import re
-
 BIG_COMPANIES = {
     "google", "meta", "facebook", "amazon", "apple", "microsoft", "netflix",
     "uber", "lyft", "airbnb", "salesforce", "oracle", "ibm", "cisco", "intel",
@@ -51,7 +49,7 @@ INTERNATIONAL_TLDS = [
 ]
 
 PRIORITY_ROLES = {
-    "backend_engineer", "frontend_engineer", "fullstack_developer",
+    "backend_engineer", "frontend_engineer", "full_stack_developer",
     "software_engineer",
 }
 

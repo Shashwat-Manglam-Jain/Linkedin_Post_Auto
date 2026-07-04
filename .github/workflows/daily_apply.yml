@@ -45,8 +45,8 @@ jobs:
         if: steps.check.outputs.skip == 'false'
         run: pip install -r requirements.txt
 
-      - name: Install Playwright browser (pipelines 6-10)
-        if: steps.check.outputs.skip == 'false' && (matrix.pipeline_id == '6' || matrix.pipeline_id == '8' || matrix.pipeline_id == '9' || matrix.pipeline_id == '10')
+      - name: Install Playwright browser
+        if: steps.check.outputs.skip == 'false'
         run: playwright install --with-deps chromium
 
       - name: "Run pipeline ${{ matrix.pipeline_id }}"

@@ -28,8 +28,20 @@ def _build_report_text(stats: dict, sent_results: list[dict],
         f"  Emails sent successfully:      {stats.get('emails_sent', 0)}",
         f"  Emails failed:                 {stats.get('emails_failed', 0)}",
         f"  Emails skipped (bounced):      {stats.get('emails_skipped', 0)}",
-        "",
     ]
+
+    if stats.get("career_attempted", 0) > 0:
+        lines.extend([
+            "",
+            "CAREER AUTO-APPLY",
+            "-" * 40,
+            f"  Career apps attempted:         {stats.get('career_attempted', 0)}",
+            f"  Career apps submitted:         {stats.get('career_applied', 0)}",
+            f"  Career needs manual apply:     {stats.get('career_manual', 0)}",
+            f"  Career apps failed:            {stats.get('career_failed', 0)}",
+        ])
+
+    lines.append("")
 
     per_source = stats.get("per_source", {})
     if per_source:
@@ -62,6 +74,32 @@ def _build_report_text(stats: dict, sent_results: list[dict],
                 lines.append(f"       Tech: {tags}")
         if len(applications) > 80:
             lines.append(f"\n  ... and {len(applications) - 80} more (see Excel)")
+        lines.append("")
+
+    # Career apply results (from career pipelines)
+    career_applied = [r for r in sent_results if r.get("status") in ("applied", "submitted_unconfirmed")]
+    if career_applied:
+        lines.append(f"CAREER APPLICATIONS SUBMITTED ({len(career_applied)})")
+        lines.append("-" * 60)
+        for i, r in enumerate(career_applied[:50], 1):
+            company = r.get("company_name", "?")
+            title = r.get("job_title", "?")
+            method = r.get("method", "?")
+            status = r.get("status", "?")
+            lines.append(f"  {i:3d}. {company} — {title} ({method}, {status})")
+        if len(career_applied) > 50:
+            lines.append(f"  ... and {len(career_applied) - 50} more")
+        lines.append("")
+
+    career_manual = [r for r in sent_results if r.get("status") in ("captcha_blocked", "form_incomplete", "no_form", "no_submit_button")]
+    if career_manual:
+        lines.append(f"CAREER — NEEDS MANUAL APPLY ({len(career_manual)})")
+        lines.append("-" * 60)
+        for r in career_manual[:30]:
+            company = r.get("company_name", "?")
+            reason = r.get("status", "?")
+            url = r.get("url", "")
+            lines.append(f"  {company} — {reason} | {url[:60]}")
         lines.append("")
 
     sent_ok = [r for r in sent_results if r.get("status") == "sent"]

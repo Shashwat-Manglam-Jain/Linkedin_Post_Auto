@@ -62,7 +62,7 @@ class BaseScraper(ABC):
 
     def _is_today(self, date_str_or_dt) -> bool:
         if date_str_or_dt is None:
-            return True
+            return False
 
         now = datetime.now(timezone.utc)
         dt = None
@@ -100,9 +100,10 @@ class BaseScraper(ABC):
                 except ValueError:
                     continue
             else:
-                return True
+                logger.debug("Unparseable date string: %s — skipping job", date_str_or_dt)
+                return False
         else:
-            return True
+            return False
 
         # 36h window to catch timezone edge cases
         return (now - dt) < timedelta(hours=36)

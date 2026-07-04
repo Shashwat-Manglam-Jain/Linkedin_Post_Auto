@@ -128,7 +128,7 @@ def save_company(name: str, domain: str = "", url: str = "") -> int | None:
         cur.close()
         return row[0] if row else None
     except Exception as e:
-        logger.debug("save_company failed for %s: %s", name, e)
+        logger.warning("save_company failed for %s: %s", name, e)
         return None
 
 
@@ -165,7 +165,7 @@ def save_job(company_id: int, source: str, source_id: str, title: str,
         cur.close()
         return row[0] if row else None
     except Exception as e:
-        logger.debug("save_job failed for %s/%s: %s", source, source_id, e)
+        logger.warning("save_job failed for %s/%s: %s", source, source_id, e)
         return None
 
 
@@ -189,7 +189,7 @@ def save_contact(company_id: int, email: str, name: str = "", title: str = "",
         cur.close()
         return row[0] if row else None
     except Exception as e:
-        logger.debug("save_contact failed for %s: %s", email, e)
+        logger.warning("save_contact failed for %s: %s", email, e)
         return None
 
 
@@ -208,7 +208,7 @@ def save_application(job_id: int, contact_id: int | None, status: str = "pending
         cur.close()
         return row[0] if row else None
     except Exception as e:
-        logger.debug("save_application failed: %s", e)
+        logger.warning("save_application failed: %s", e)
         return None
 
 
@@ -224,7 +224,7 @@ def update_application_status(application_id: int, status: str,
         """, (status, sent_via, error, application_id))
         cur.close()
     except Exception as e:
-        logger.debug("update_application_status failed: %s", e)
+        logger.warning("update_application_status failed: %s", e)
 
 
 def mark_company_sent(company_name: str, email_used: str, sent_via: str = ""):
@@ -239,7 +239,7 @@ def mark_company_sent(company_name: str, email_used: str, sent_via: str = ""):
         """, (company_name, email_used, sent_via))
         cur.close()
     except Exception as e:
-        logger.debug("mark_company_sent failed: %s", e)
+        logger.warning("mark_company_sent failed: %s", e)
 
 
 def get_sent_company_names() -> set:
@@ -251,7 +251,7 @@ def get_sent_company_names() -> set:
         cur.close()
         return names
     except Exception as e:
-        logger.debug("get_sent_company_names failed: %s", e)
+        logger.warning("get_sent_company_names failed: %s", e)
         return set()
 
 
@@ -276,7 +276,7 @@ def save_career_application(company_name: str, job_title: str, job_url: str,
         cur.close()
         return row[0] if row else None
     except Exception as e:
-        logger.debug("save_career_application failed: %s", e)
+        logger.warning("save_career_application failed: %s", e)
         return None
 
 
@@ -292,7 +292,7 @@ def get_career_applied_companies() -> set:
         cur.close()
         return names
     except Exception as e:
-        logger.debug("get_career_applied_companies failed: %s", e)
+        logger.warning("get_career_applied_companies failed: %s", e)
         return set()
 
 
@@ -303,7 +303,7 @@ def mark_needs_manual_apply(job_id: int):
         cur.execute("UPDATE jobs SET needs_manual_apply = TRUE WHERE id = %s", (job_id,))
         cur.close()
     except Exception as e:
-        logger.debug("mark_needs_manual_apply failed: %s", e)
+        logger.warning("mark_needs_manual_apply failed: %s", e)
 
 
 def get_manual_apply_jobs() -> list[dict]:
@@ -323,19 +323,28 @@ def get_manual_apply_jobs() -> list[dict]:
         cur.close()
         return rows
     except Exception as e:
-        logger.debug("get_manual_apply_jobs failed: %s", e)
+        logger.warning("get_manual_apply_jobs failed: %s", e)
         return []
 
 
 def clear_monthly_scraped():
     try:
         conn = _get_conn()
-        cur = conn.cursor()
-        cur.execute("DELETE FROM applications")
-        cur.execute("DELETE FROM contacts")
-        cur.execute("DELETE FROM jobs")
-        cur.execute("DELETE FROM companies")
-        cur.close()
-        logger.info("Cleared monthly scraped data (kept sent_companies + career_applications)")
+        old_autocommit = conn.autocommit
+        conn.autocommit = False
+        try:
+            cur = conn.cursor()
+            cur.execute("DELETE FROM applications")
+            cur.execute("DELETE FROM contacts")
+            cur.execute("DELETE FROM jobs")
+            cur.execute("DELETE FROM companies")
+            conn.commit()
+            cur.close()
+            logger.info("Cleared monthly scraped data (kept sent_companies + career_applications)")
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.autocommit = old_autocommit
     except Exception as e:
-        logger.debug("clear_monthly_scraped failed: %s", e)
+        logger.warning("clear_monthly_scraped failed: %s", e)

@@ -1,5 +1,4 @@
 import re
-import os
 import copy
 import json
 import time
@@ -52,7 +51,7 @@ def _call_groq(prompt: str, max_tokens: int = 300, temperature: float = 0.3) -> 
     return None
 
 
-def _call_gemini(prompt: str, max_tokens: int = 300) -> str | None:
+def _call_gemini(prompt: str, max_tokens: int = 300, temperature: float = 0.3) -> str | None:
     global _gemini_key_idx
     if not GEMINI_API_KEYS:
         return None
@@ -69,7 +68,7 @@ def _call_gemini(prompt: str, max_tokens: int = 300) -> str | None:
                 f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={key}",
                 json={
                     "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"maxOutputTokens": max_tokens, "temperature": 0.3},
+                    "generationConfig": {"maxOutputTokens": max_tokens, "temperature": temperature},
                 },
                 timeout=15,
             )
@@ -95,7 +94,7 @@ def _call_ai(prompt: str, max_tokens: int = 300, temperature: float = 0.3) -> st
     if result:
         return result
     logger.info("All Groq keys failed, trying Gemini fallback...")
-    return _call_gemini(prompt, max_tokens)
+    return _call_gemini(prompt, max_tokens, temperature)
 
 
 def _extract_keywords(text: str) -> set[str]:
@@ -127,7 +126,10 @@ def _reorder_skills(skills_dict: dict, job_keywords: set[str]) -> dict:
 def _reorder_projects(projects: list[dict], job_keywords: set[str]) -> list[dict]:
     scored = []
     for proj in projects:
-        proj_text = f"{proj['name']} {proj['stack']} {' '.join(proj['bullets'])}".lower()
+        name = proj.get("name", "")
+        stack = proj.get("stack", "")
+        bullets = proj.get("bullets", [])
+        proj_text = f"{name} {stack} {' '.join(bullets)}".lower()
         match_count = sum(1 for kw in job_keywords if kw in proj_text)
         scored.append((match_count, proj))
     scored.sort(key=lambda x: x[0], reverse=True)

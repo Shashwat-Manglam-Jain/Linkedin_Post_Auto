@@ -895,5 +895,5 @@ def get_all_html_scrapers() -> list[BaseScraper]:
         YCJobsScraper(),
         IndeedScraper(),
         WellfoundScraper(),
-        WeWorkRemotelyScraper(),
+        ToptalScraper(),
     ]

@@ -337,6 +337,47 @@ class HNHiringScraper(BaseScraper):
         )
 
 
+class FindworkScraper(BaseScraper):
+    """Scrape findwork.dev public API for tech jobs."""
+    name = "findwork"
+    rate_limit = 2.0
+
+    async def _scrape_impl(self) -> list[dict]:
+        jobs = []
+        for page in range(1, 4):
+            try:
+                data = await self._get_json(
+                    f"https://findwork.dev/api/jobs/?format=json&order_by=-date&page={page}"
+                )
+            except Exception:
+                logger.debug(f"[{self.name}] Page {page} failed, stopping")
+                break
+            results = data.get("results", [])
+            if not results:
+                break
+            for item in results:
+                if not self._is_today(item.get("date_posted")):
+                    continue
+                location = item.get("location", "Remote") or "Remote"
+                remote = item.get("remote", False)
+                if not remote and "remote" not in location.lower():
+                    continue
+                url = item.get("url", "")
+                if not url:
+                    continue
+                jobs.append(self._job(
+                    source_id=str(item.get("id", "")),
+                    url=url,
+                    title=item.get("role", ""),
+                    company_name=item.get("company_name", ""),
+                    description=item.get("text", "")[:2000],
+                    tags=item.get("keywords", []),
+                    posted_at=item.get("date_posted", ""),
+                    location=location,
+                ))
+        return jobs
+
+
 def get_all_api_scrapers() -> list[BaseScraper]:
     return [
         RemoteOKScraper(),
@@ -346,4 +387,5 @@ def get_all_api_scrapers() -> list[BaseScraper]:
         HimalayasScraper(),
         TheMuseScraper(),
         HNHiringScraper(),
+        FindworkScraper(),
     ]

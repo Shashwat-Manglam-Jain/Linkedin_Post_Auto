@@ -10,7 +10,10 @@ Usage:
   python run.py --pipeline 5     # HTML boards (JustRemote, NoDesk, 4DayWeek, BuiltIn, DailyRemote)
   python run.py --pipeline 6     # Startup & niche (YC, Wellfound, ArcDev, EURemoteJobs)
   python run.py --pipeline 7     # RSS feeds (WWR, WorkingNomads, Golang, Dribbble, LaraJobs, VueJobs)
-  ./run_all.sh                   # launch all 7 pipelines in parallel
+  python run.py --pipeline 8     # Extra RSS (Jobspresso, AuthenticJobs, Smashing)
+  python run.py --pipeline 9     # HTML boards 3 (Remote.co, FreshRemote)
+  python run.py --pipeline 10    # Specialty (Findwork API, Python.org RSS)
+  ./run_all.sh                   # launch all 10 pipelines in parallel
   python run.py --report         # scrape-only report (no emails)
   python run.py --manual         # interactive manual send
 """
@@ -97,6 +100,21 @@ PIPELINES = {
         "scrapers": ["weworkremotely", "workingnomads", "golangjobs",
                       "dribbble", "larajobs", "vuejobs"],
         "email_cap": 110,
+    },
+    "8": {
+        "name": "extra-rss",
+        "scrapers": ["jobspresso", "authenticjobs", "smashing"],
+        "email_cap": 100,
+    },
+    "9": {
+        "name": "html-boards-3",
+        "scrapers": ["remoteco", "freshremote"],
+        "email_cap": 100,
+    },
+    "10": {
+        "name": "specialty",
+        "scrapers": ["findwork", "pythonorg"],
+        "email_cap": 100,
     },
 }
 

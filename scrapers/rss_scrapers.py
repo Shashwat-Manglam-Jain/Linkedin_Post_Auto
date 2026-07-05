@@ -319,6 +319,158 @@ class VueJobsScraper(BaseScraper):
             return []
 
 
+class JobspressoScraper(BaseScraper):
+    name = "jobspresso"
+    rate_limit = 2.0
+
+    async def _scrape_impl(self) -> list[dict]:
+        try:
+            resp = await self._get("https://jobspresso.co/remote-jobs/?feed=rss2")
+            feed = feedparser.parse(resp.text)
+            jobs = []
+            for entry in feed.entries:
+                pub_dt = _struct_time_to_dt(getattr(entry, "published_parsed", None))
+                if pub_dt is not None and not self._is_today(pub_dt):
+                    continue
+                url = getattr(entry, "link", "")
+                title = getattr(entry, "title", "")
+                if not url or not title:
+                    continue
+                company_name = getattr(entry, "author", "") or getattr(entry, "publisher", "")
+                if not company_name and " at " in title:
+                    company_name = title.rsplit(" at ", 1)[1].strip()
+                tags = [getattr(t, "term", "") for t in getattr(entry, "tags", []) if getattr(t, "term", "")]
+                jobs.append(self._job(
+                    source_id=hashlib.md5(url.encode()).hexdigest(),
+                    url=url,
+                    title=title,
+                    company_name=company_name,
+                    description=_strip_html(getattr(entry, "summary", "")),
+                    tags=tags,
+                    posted_at=pub_dt.isoformat() if pub_dt else "",
+                    location="Remote",
+                ))
+            return jobs
+        except Exception as e:
+            logger.error(f"[{self.name}] {e}")
+            return []
+
+
+class AuthenticJobsScraper(BaseScraper):
+    name = "authenticjobs"
+    rate_limit = 2.0
+
+    async def _scrape_impl(self) -> list[dict]:
+        try:
+            resp = await self._get("https://authenticjobs.com/jobs/feed/")
+            feed = feedparser.parse(resp.text)
+            jobs = []
+            for entry in feed.entries:
+                pub_dt = _struct_time_to_dt(getattr(entry, "published_parsed", None))
+                if pub_dt is not None and not self._is_today(pub_dt):
+                    continue
+                url = getattr(entry, "link", "")
+                title = getattr(entry, "title", "")
+                if not url or not title:
+                    continue
+                company_name = ""
+                if " at " in title:
+                    company_name = title.rsplit(" at ", 1)[1].strip()
+                tags = [getattr(t, "term", "") for t in getattr(entry, "tags", []) if getattr(t, "term", "")]
+                jobs.append(self._job(
+                    source_id=hashlib.md5(url.encode()).hexdigest(),
+                    url=url,
+                    title=title,
+                    company_name=company_name,
+                    description=_strip_html(getattr(entry, "summary", "")),
+                    tags=tags,
+                    posted_at=pub_dt.isoformat() if pub_dt else "",
+                    location="Remote",
+                ))
+            return jobs
+        except Exception as e:
+            logger.error(f"[{self.name}] {e}")
+            return []
+
+
+class SmashingJobsScraper(BaseScraper):
+    name = "smashing"
+    rate_limit = 2.0
+
+    async def _scrape_impl(self) -> list[dict]:
+        try:
+            resp = await self._get("https://www.smashingmagazine.com/jobs/feed/")
+            feed = feedparser.parse(resp.text)
+            jobs = []
+            for entry in feed.entries:
+                pub_dt = _struct_time_to_dt(getattr(entry, "published_parsed", None))
+                if pub_dt is not None and not self._is_today(pub_dt):
+                    continue
+                url = getattr(entry, "link", "")
+                title = getattr(entry, "title", "")
+                if not url or not title:
+                    continue
+                company_name = ""
+                if " at " in title:
+                    company_name = title.rsplit(" at ", 1)[1].strip()
+                tags = [getattr(t, "term", "") for t in getattr(entry, "tags", []) if getattr(t, "term", "")]
+                jobs.append(self._job(
+                    source_id=hashlib.md5(url.encode()).hexdigest(),
+                    url=url,
+                    title=title,
+                    company_name=company_name,
+                    description=_strip_html(getattr(entry, "summary", "")),
+                    tags=tags,
+                    posted_at=pub_dt.isoformat() if pub_dt else "",
+                    location="Remote",
+                ))
+            return jobs
+        except Exception as e:
+            logger.error(f"[{self.name}] {e}")
+            return []
+
+
+class PythonOrgScraper(BaseScraper):
+    name = "pythonorg"
+    rate_limit = 2.0
+
+    async def _scrape_impl(self) -> list[dict]:
+        try:
+            resp = await self._get("https://www.python.org/jobs/feed/rss/")
+            feed = feedparser.parse(resp.text)
+            jobs = []
+            for entry in feed.entries:
+                pub_dt = _struct_time_to_dt(getattr(entry, "published_parsed", None))
+                if pub_dt is not None and not self._is_today(pub_dt):
+                    continue
+                url = getattr(entry, "link", "")
+                title = getattr(entry, "title", "")
+                if not url or not title:
+                    continue
+                description = _strip_html(getattr(entry, "summary", ""))
+                # Location in title or description; include all (many are remote-friendly)
+                location = "Remote"
+                if "remote" not in (title + description).lower():
+                    location = getattr(entry, "location", "")
+                company_name = getattr(entry, "author", "")
+                if not company_name and " at " in title:
+                    company_name = title.rsplit(" at ", 1)[1].strip()
+                jobs.append(self._job(
+                    source_id=hashlib.md5(url.encode()).hexdigest(),
+                    url=url,
+                    title=title,
+                    company_name=company_name,
+                    description=description,
+                    tags=["python"],
+                    posted_at=pub_dt.isoformat() if pub_dt else "",
+                    location=location or "Remote",
+                ))
+            return jobs
+        except Exception as e:
+            logger.error(f"[{self.name}] {e}")
+            return []
+
+
 def get_all_rss_scrapers() -> list[BaseScraper]:
     return [
         WeWorkRemotelyScraper(),
@@ -327,4 +479,8 @@ def get_all_rss_scrapers() -> list[BaseScraper]:
         DribbbleJobsScraper(),
         LaravelJobsScraper(),
         VueJobsScraper(),
+        JobspressoScraper(),
+        AuthenticJobsScraper(),
+        SmashingJobsScraper(),
+        PythonOrgScraper(),
     ]

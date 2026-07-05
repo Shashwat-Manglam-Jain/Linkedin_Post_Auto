@@ -890,6 +890,116 @@ class ToptalScraper(BaseScraper):
             return []
 
 
+class RemoteCoScraper(BaseScraper):
+    """Scrape remote.co developer and IT job listings."""
+    name = "remoteco"
+    rate_limit = 3.0
+
+    URLS = [
+        "https://remote.co/remote-jobs/developer/",
+        "https://remote.co/remote-jobs/computer-it/",
+    ]
+
+    async def _scrape_impl(self) -> list[dict]:
+        jobs = []
+        seen = set()
+        for page_url in self.URLS:
+            try:
+                resp = await self._get(page_url)
+                soup = BeautifulSoup(resp.text, "lxml")
+                # WP Job Manager plugin renders <li class="job_listing"> cards
+                cards = soup.select("li.job_listing, .job_listings li, .job-listing")
+                for card in cards:
+                    link_el = card.select_one("a[href]")
+                    if not link_el:
+                        continue
+                    href = link_el.get("href", "")
+                    job_url = urljoin("https://remote.co", href) if href else ""
+                    if not job_url or job_url in seen:
+                        continue
+                    seen.add(job_url)
+
+                    title_el = card.select_one("h3, h2, .position h3, [class*='title']")
+                    title = _text(title_el) if title_el else link_el.get_text(strip=True)
+                    if not title:
+                        continue
+
+                    company_el = card.select_one(".company, .company_name, [class*='company']")
+                    company_name = _clean_company(_text(company_el)) if company_el else ""
+
+                    date_el = card.select_one("time[datetime], [class*='date']")
+                    if date_el:
+                        date_str = date_el.get("datetime") or _text(date_el)
+                        if not self._is_today(date_str):
+                            continue
+
+                    jobs.append(self._job(
+                        source_id=hashlib.md5(job_url.encode()).hexdigest(),
+                        url=job_url,
+                        title=title,
+                        company_name=company_name,
+                        location="Remote",
+                    ))
+            except Exception as e:
+                logger.error(f"[{self.name}] {page_url}: {e}")
+        return jobs
+
+
+class FreshRemoteScraper(BaseScraper):
+    """Scrape freshremote.work for recent remote tech jobs."""
+    name = "freshremote"
+    rate_limit = 3.0
+
+    async def _scrape_impl(self) -> list[dict]:
+        try:
+            resp = await self._get("https://freshremote.work/")
+            soup = BeautifulSoup(resp.text, "lxml")
+            jobs = []
+            seen = set()
+            # The site lists jobs in cards; try common patterns
+            cards = soup.select(
+                "article, .job-card, li[class*='job'], div[class*='job-item'], "
+                ".listing-item, [class*='listing']"
+            )
+            for card in cards:
+                link_el = card.select_one("a[href]")
+                if not link_el:
+                    continue
+                href = link_el.get("href", "")
+                if not href or href == "#":
+                    continue
+                job_url = href if href.startswith("http") else urljoin("https://freshremote.work", href)
+                if job_url in seen:
+                    continue
+                seen.add(job_url)
+
+                title_el = card.select_one("h2, h3, h4, [class*='title'], [class*='position']")
+                title = _text(title_el) if title_el else link_el.get_text(strip=True)
+                if not title or len(title) < 3:
+                    continue
+
+                company_el = card.select_one("[class*='company'], [class*='employer'], [class*='org']")
+                company_name = _clean_company(_text(company_el)) if company_el else ""
+
+                date_el = card.select_one("time[datetime], [datetime]")
+                if date_el:
+                    date_str = date_el.get("datetime") or _text(date_el)
+                    if not self._is_today(date_str):
+                        continue
+
+                jobs.append(self._job(
+                    source_id=hashlib.md5(job_url.encode()).hexdigest(),
+                    url=job_url,
+                    title=title,
+                    company_name=company_name,
+                    location="Remote",
+                ))
+            return jobs
+        except Exception as e:
+            logger.error(f"[{self.name}] {e}")
+            return []
+
+
 def get_all_html_scrapers() -> list[BaseScraper]:
     return [
         NoDeskScraper(),
@@ -904,4 +1014,6 @@ def get_all_html_scrapers() -> list[BaseScraper]:
         IndeedScraper(),
         WellfoundScraper(),
         ToptalScraper(),
+        RemoteCoScraper(),
+        FreshRemoteScraper(),
     ]

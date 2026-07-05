@@ -14,6 +14,14 @@ def _text(el) -> str:
     return el.get_text(separator=" ", strip=True) if el else ""
 
 
+def _clean_company(name: str) -> str:
+    """Strip staffing agency suffixes and LinkedIn employee-count noise."""
+    for sep in (" · ", " via ", " - Hiring", " | ", " (via "):
+        if sep in name:
+            name = name.split(sep)[0]
+    return name.strip()
+
+
 def _strip_html(text: str) -> str:
     if not text:
         return ""
@@ -398,7 +406,7 @@ class LinkedInGuestScraper(BaseScraper):
                             source_id=hashlib.md5(clean_url.encode()).hexdigest(),
                             url=clean_url,
                             title=_text(title_el),
-                            company_name=_text(company_el),
+                            company_name=_clean_company(_text(company_el)),
                             location=_text(loc_el) or "Remote",
                             posted_at=date_str or "",
                         ))

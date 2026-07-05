@@ -436,20 +436,11 @@ async def _run_query(client: httpx.AsyncClient, query: str, use_google_api: bool
 
 async def search_contacts(company_name: str, domain: str) -> list[dict]:
     queries = [
-        f'"{company_name}" HR email hiring',
-        f'"{company_name}" CTO OR CEO OR founder email',
-        f'"{company_name}" careers OR talent email',
-        f'"{company_name}" "head of" OR "director" engineering email',
-        f'"{company_name}" recruiter OR recruiting email',
-        f'"{company_name}" "people operations" OR "talent acquisition" email',
-        f'"{company_name}" "engineering manager" OR "tech lead" email',
-        f'"{company_name}" contact email team',
+        f'"{company_name}" careers email',
+        f'"{company_name}" contact email',
     ]
     if domain:
-        queries.append(f'"@{domain}" hiring OR HR OR recruiter')
-        queries.append(f'site:{domain} "@{domain}" team OR about OR contact')
-        queries.append(f'"@{domain}" CTO OR CEO OR founder OR engineer')
-        queries.append(f'"@{domain}" careers OR jobs OR talent OR people')
+        queries.append(f'"@{domain}" careers OR jobs OR hiring')
 
     all_contacts = []
     use_google_api = bool(GOOGLE_API_KEYS) and bool(GOOGLE_CSE_ID)

@@ -102,6 +102,16 @@ PROD_TARGET_LOCATIONS = [
 
 TARGET_COUNTRIES = PROD_TARGET_LOCATIONS if MODE == "prod" else DEV_TARGET_LOCATIONS
 
+# Known staffing/recruitment intermediaries that post on behalf of client companies.
+# Jobs from these platforms need company resolution from the job detail page.
+STAFFING_PLATFORMS = {
+    "proxify", "andela", "toptal", "turing", "crossover", "x-team", "xteam",
+    "lemon.io", "lemon io", "remote.com", "gun.io", "gun io",
+    "scalable path", "scalablepath", "gigster", "10x management",
+    "arc.dev", "arc dev", "hired", "worksome", "globant", "epam",
+    "infosys bpm", "wipro", "cognizant", "tcs", "hcl",
+}
+
 TECH_KEYWORDS = [
     "developer", "engineer", "software", "frontend", "backend",
     "full stack", "fullstack", "full-stack", "devops", "sre",

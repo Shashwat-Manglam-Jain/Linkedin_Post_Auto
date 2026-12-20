@@ -35,3 +35,6 @@ exports/*.csv
 
 # Logs
 *.log
+
+# LinkedIn cookies (sensitive session data)
+data/linkedin_cookies.json

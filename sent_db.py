@@ -1,0 +1,112 @@
+import json
+import logging
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
+import fcntl
+
+logger = logging.getLogger(__name__)
+
+DB_PATH = Path(__file__).parent / "data" / "sent_emails.json"
+
+
+def _ensure_file():
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    if not DB_PATH.exists():
+        DB_PATH.write_text("[]")
+
+
+def load_sent() -> list[dict]:
+    _ensure_file()
+    try:
+        with open(DB_PATH, "r") as f:
+            return json.load(f)
+    except (json.JSONDecodeError, FileNotFoundError):
+        return []
+
+
+def _save(records: list[dict]):
+    _ensure_file()
+    tmp = DB_PATH.with_suffix(".tmp")
+    with open(tmp, "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        json.dump(records, f, indent=2, default=str)
+        fcntl.flock(f, fcntl.LOCK_UN)
+    tmp.replace(DB_PATH)
+
+
+def is_already_sent(email: str) -> bool:
+    email = email.lower().strip()
+    return any(r["email"].lower().strip() == email for r in load_sent())
+
+
+def record_sent(email: str, company: str, hr_name: str = "",
+                role_key: str = "ai_ml_engineer", job_title: str = "",
+                job_url: str = "", status: str = "sent"):
+    records = load_sent()
+    records.append({
+        "email": email.lower().strip(),
+        "company": company,
+        "hr_name": hr_name,
+        "role_key": role_key,
+        "job_title": job_title,
+        "job_url": job_url,
+        "sent_at": datetime.now(timezone.utc).isoformat(),
+        "status": status,
+        "followup_sent_at": None,
+    })
+    _save(records)
+    logger.info("Recorded sent: %s → %s", email, company)
+
+
+def record_sent_batch(entries: list[dict]):
+    """Write multiple sent records in one file I/O operation."""
+    records = load_sent()
+    now = datetime.now(timezone.utc).isoformat()
+    for entry in entries:
+        records.append({
+            "email": entry["email"].lower().strip(),
+            "company": entry.get("company", ""),
+            "hr_name": entry.get("hr_name", ""),
+            "role_key": entry.get("role_key", "ai_ml_engineer"),
+            "job_title": entry.get("job_title", ""),
+            "job_url": entry.get("job_url", ""),
+            "sent_at": now,
+            "status": entry.get("status", "sent"),
+            "followup_sent_at": None,
+        })
+    _save(records)
+    logger.info("Batch recorded %d sent emails", len(entries))
+
+
+def get_week_sent(days: int = 5) -> list[dict]:
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+    results = []
+    for r in load_sent():
+        if r.get("status") != "sent":
+            continue
+        if r.get("followup_sent_at"):
+            continue
+        try:
+            sent_at = datetime.fromisoformat(r["sent_at"])
+            if sent_at.tzinfo is None:
+                sent_at = sent_at.replace(tzinfo=timezone.utc)
+            if sent_at >= cutoff:
+                results.append(r)
+        except (ValueError, KeyError):
+            continue
+    return results
+
+
+def record_followup(email: str):
+    records = load_sent()
+    email = email.lower().strip()
+    for r in records:
+        if r["email"].lower().strip() == email and not r.get("followup_sent_at"):
+            r["followup_sent_at"] = datetime.now(timezone.utc).isoformat()
+            break
+    _save(records)
+    logger.info("Recorded follow-up: %s", email)
+
+
+def get_sent_emails() -> set[str]:
+    return {r["email"].lower().strip() for r in load_sent()}

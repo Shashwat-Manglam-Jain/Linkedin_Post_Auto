@@ -54,7 +54,55 @@ TIER_TEMPLATES = {
     3: ["professional", "key_highlights", "formal", "direct", "role_fit"],
 }
 
-FOLLOWUP_TEMPLATES = ["linkedin_inquiry", "role_fit", "profile_inquiry"]
+ROLE_TITLES = {
+    "ai_ml_engineer": "AI/ML Engineer",
+    "python_developer": "Python Developer",
+    "software_engineer": "Software Engineer",
+    "cloud_devops_engineer": "Cloud/DevOps Engineer",
+}
+
+FOLLOWUP_MESSAGES = [
+    {
+        "subject": "Following up – {role} Application | Shashwat Manglam Jain",
+        "body": (
+            "Hi {hr_name},\n\n"
+            "I had shared my resume earlier this week for the {role} opportunity"
+            "{at_company}. I wanted to follow up and check if you had a chance to review it.\n\n"
+            "I am available for a discussion at your convenience. "
+            "Please let me know if any additional details are needed.\n\n"
+            "Looking forward to hearing from you.\n\n"
+            "Best regards,\n"
+            "Shashwat Manglam Jain\n"
+            "+91 9424422001 | shashwat100k@gmail.com"
+        ),
+    },
+    {
+        "subject": "Quick follow-up – {role} Position",
+        "body": (
+            "Hi {hr_name},\n\n"
+            "Just following up on my application for the {role} role"
+            "{at_company} from earlier this week.\n\n"
+            "I believe my experience in Python backend development and AI/ML engineering "
+            "could be a good fit. Happy to connect at your convenience.\n\n"
+            "Regards,\n"
+            "Shashwat Manglam Jain\n"
+            "shashwat100k@gmail.com | +91 9424422001"
+        ),
+    },
+    {
+        "subject": "Re: {role} Application – Any update?",
+        "body": (
+            "Hi {hr_name},\n\n"
+            "I hope you are doing well. I am writing to follow up on my earlier email "
+            "regarding the {role} opportunity{at_company}.\n\n"
+            "I remain very interested in the position and would appreciate any update "
+            "on the application status.\n\n"
+            "Thank you for your time.\n\n"
+            "Best regards,\n"
+            "Shashwat Manglam Jain"
+        ),
+    },
+]
 
 _template_counters = {1: 0, 2: 0, 3: 0}
 _followup_counter = 0
@@ -68,11 +116,18 @@ def _next_template(priority: int) -> str:
     return templates[idx]
 
 
-def _next_followup_template() -> str:
+def _next_followup_message(role_key: str, hr_name: str, company: str) -> dict:
     global _followup_counter
-    idx = _followup_counter % len(FOLLOWUP_TEMPLATES)
+    idx = _followup_counter % len(FOLLOWUP_MESSAGES)
     _followup_counter = idx + 1
-    return FOLLOWUP_TEMPLATES[idx]
+    tpl = FOLLOWUP_MESSAGES[idx]
+    role = ROLE_TITLES.get(role_key, "Software Engineer")
+    name = hr_name if hr_name else "Team"
+    at_company = f" at {company}" if company else ""
+    return {
+        "subject": tpl["subject"].format(role=role, hr_name=name, at_company=at_company),
+        "body": tpl["body"].format(role=role, hr_name=name, at_company=at_company),
+    }
 
 
 def _is_followup_day() -> bool:
@@ -83,22 +138,27 @@ def _is_followup_day() -> bool:
 async def send_via_api(client: httpx.AsyncClient, to_email: str,
                        hr_name: str = "", company_name: str = "",
                        role_key: str = "ai_ml_engineer",
-                       template_style: str = "highlights") -> dict:
+                       template_style: str = "highlights",
+                       custom_subject: str = "",
+                       custom_body: str = "") -> dict:
     try:
-        resp = await client.post(
-            f"{EMAIL_API_URL}/send-direct",
-            data={
-                "to_email": to_email,
-                "hr_name": hr_name or "",
-                "company_name": company_name or "",
-                "role_key": role_key,
-                "template_style": template_style,
-                "experience_years": "1",
-            },
-        )
+        payload = {
+            "to_email": to_email,
+            "hr_name": hr_name or "",
+            "company_name": company_name or "",
+            "role_key": role_key,
+            "template_style": template_style,
+            "experience_years": "1",
+        }
+        if custom_subject:
+            payload["custom_subject"] = custom_subject
+        if custom_body:
+            payload["custom_body"] = custom_body
+        resp = await client.post(f"{EMAIL_API_URL}/send-direct", data=payload)
         result = resp.json()
-        logger.info("API [%s/%s] %s → %s: %s",
-                    role_key, template_style, to_email, company_name or "?",
+        label = custom_subject[:40] if custom_subject else f"{role_key}/{template_style}"
+        logger.info("API [%s] %s → %s: %s",
+                    label, to_email, company_name or "?",
                     result.get("status", "unknown"))
         return result
     except Exception as e:
@@ -111,12 +171,12 @@ async def run_followup(dry_run: bool = False):
     logger.info("FOLLOW-UP MODE — %s", datetime.now(IST).strftime("%Y-%m-%d %H:%M IST"))
     logger.info("=" * 60)
 
-    pending = get_week_sent(days=5)
+    pending = get_week_sent(days=6)
     if not pending:
-        logger.info("No emails from the past 5 days need follow-up.")
+        logger.info("No emails from this week (Tue-Sat) need follow-up.")
         return
 
-    logger.info("Found %d emails needing follow-up", len(pending))
+    logger.info("Found %d emails from this week needing follow-up", len(pending))
     sent_count = 0
 
     async with httpx.AsyncClient(timeout=30.0) as client:
@@ -125,9 +185,9 @@ async def run_followup(dry_run: bool = False):
             company = entry.get("company", "")
             hr_name = entry.get("hr_name", "")
             role_key = entry.get("role_key", "ai_ml_engineer")
-            template = _next_followup_template()
+            msg = _next_followup_message(role_key, hr_name, company)
 
-            logger.info("  Follow-up [%s] → %s (%s)", template, email, company)
+            logger.info("  Follow-up → %s (%s) | %s", email, company or "?", msg["subject"][:50])
             if dry_run:
                 logger.info("    [DRY RUN] Would send follow-up")
                 sent_count += 1
@@ -135,7 +195,8 @@ async def run_followup(dry_run: bool = False):
 
             result = await send_via_api(
                 client, to_email=email, hr_name=hr_name, company_name=company,
-                role_key=role_key, template_style=template,
+                role_key=role_key, template_style="direct",
+                custom_subject=msg["subject"], custom_body=msg["body"],
             )
 
             if result.get("status") in ("queued", "sent"):

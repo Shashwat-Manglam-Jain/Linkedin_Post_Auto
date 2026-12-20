@@ -1,4 +1,4 @@
-"""Tests for run.py — template rotation, follow-up day detection."""
+"""Tests for run.py — template rotation, follow-up messages, follow-up day detection."""
 
 import sys
 from pathlib import Path
@@ -6,8 +6,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from run import (
-    _next_template, _next_followup_template, _is_followup_day,
-    _template_counters, TIER_TEMPLATES, FOLLOWUP_TEMPLATES,
+    _next_template, _next_followup_message, _is_followup_day,
+    _template_counters, TIER_TEMPLATES, FOLLOWUP_MESSAGES,
 )
 
 
@@ -36,13 +36,30 @@ class TestTemplateRotation:
         assert t in TIER_TEMPLATES[3]
 
 
-class TestFollowupRotation:
-    def test_cycles_through_followup_templates(self):
+class TestFollowupMessages:
+    def setup_method(self):
         import run
         run._followup_counter = 0
-        templates = [_next_followup_template() for _ in range(6)]
-        assert templates[:3] == FOLLOWUP_TEMPLATES
-        assert templates[3:6] == FOLLOWUP_TEMPLATES
+
+    def test_cycles_through_all_messages(self):
+        msgs = [_next_followup_message("ai_ml_engineer", "Priya", "TechCorp") for _ in range(6)]
+        assert msgs[0]["subject"] != msgs[1]["subject"]
+        assert msgs[0]["subject"] == msgs[3]["subject"]
+
+    def test_includes_role_and_company(self):
+        msg = _next_followup_message("ai_ml_engineer", "Priya", "TechCorp")
+        assert "AI/ML Engineer" in msg["subject"]
+        assert "TechCorp" in msg["body"]
+        assert "Priya" in msg["body"]
+
+    def test_handles_empty_hr_name(self):
+        msg = _next_followup_message("python_developer", "", "")
+        assert "Team" in msg["body"]
+        assert "Python Developer" in msg["subject"]
+
+    def test_handles_unknown_role(self):
+        msg = _next_followup_message("unknown_role", "John", "Corp")
+        assert "Software Engineer" in msg["subject"]
 
 
 class TestFollowupDayDetection:
@@ -54,19 +71,16 @@ class TestFollowupDayDetection:
         from unittest.mock import patch
         from datetime import datetime, timezone, timedelta
         IST = timezone(timedelta(hours=5, minutes=30))
-        # Sunday = weekday 6
-        sun = datetime(2026, 12, 20, 5, 0, tzinfo=IST)  # 2026-12-20 is Sunday
+        sun = datetime(2026, 12, 20, 5, 0, tzinfo=IST)
         with patch("run.datetime") as mock_dt:
             mock_dt.now.return_value = sun
             mock_dt.side_effect = lambda *a, **kw: datetime(*a, **kw)
             assert _is_followup_day()
-        # Monday = weekday 0
         mon = datetime(2026, 12, 21, 5, 0, tzinfo=IST)
         with patch("run.datetime") as mock_dt:
             mock_dt.now.return_value = mon
             mock_dt.side_effect = lambda *a, **kw: datetime(*a, **kw)
             assert _is_followup_day()
-        # Tuesday = weekday 1 → NOT follow-up
         tue = datetime(2026, 12, 22, 5, 0, tzinfo=IST)
         with patch("run.datetime") as mock_dt:
             mock_dt.now.return_value = tue

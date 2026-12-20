@@ -16,6 +16,9 @@ on:
           - followup
           - dry-run
 
+permissions:
+  contents: write
+
 jobs:
   apply:
     runs-on: ubuntu-latest

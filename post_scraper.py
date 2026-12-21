@@ -52,10 +52,21 @@ SEARCH_QUERIES = [
     "#hiring software engineer email resume India",
     "#hiring DevOps cloud engineer email India",
     "urgently hiring engineer share CV email India",
-    # Freelance / Remote / Contract
-    "freelance Python AI developer remote email",
+    # Freelance / Remote / Contract — India
+    "freelance Python AI developer remote email India",
     "contract hiring engineer remote email India",
-    "remote hiring developer share resume email",
+    "remote hiring developer share resume email India",
+    # Global Remote & Freelance
+    "#hiring remote AI engineer email resume",
+    "#hiring remote machine learning engineer email",
+    "remote GenAI LLM engineer hiring email resume",
+    "freelance AI ML developer hiring email",
+    "freelance Python developer remote email resume",
+    "remote backend developer hiring email resume",
+    "#hiring remote software engineer send resume email",
+    "contract remote AI developer email resume",
+    "work from home developer hiring email resume",
+    "worldwide remote engineer hiring email",
 ]
 
 COOKIE_PATH = Path(__file__).parent / "data" / "linkedin_cookies.json"

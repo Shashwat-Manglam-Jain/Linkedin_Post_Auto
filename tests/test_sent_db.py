@@ -37,6 +37,24 @@ class TestSentDB:
         assert records[0]["email"] == "test@example.org"
         assert records[0]["company"] == "TestCo"
         assert records[0]["status"] == "sent"
+        assert "sent_date" in records[0]
+        assert "sent_day" in records[0]
+
+    def test_sent_date_and_day_format(self):
+        sent_db.record_sent("test@example.org", "TestCo")
+        r = sent_db.load_sent()[0]
+        datetime.strptime(r["sent_date"], "%Y-%m-%d")
+        assert r["sent_day"] in [
+            "Monday", "Tuesday", "Wednesday", "Thursday",
+            "Friday", "Saturday", "Sunday",
+        ]
+
+    def test_batch_includes_date_and_day(self):
+        entries = [{"email": "x@test.com", "company": "X", "status": "sent"}]
+        sent_db.record_sent_batch(entries)
+        r = sent_db.load_sent()[0]
+        assert "sent_date" in r
+        assert "sent_day" in r
 
     def test_is_already_sent(self):
         sent_db.record_sent("test@example.org", "TestCo")

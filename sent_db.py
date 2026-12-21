@@ -43,6 +43,7 @@ def record_sent(email: str, company: str, hr_name: str = "",
                 role_key: str = "ai_ml_engineer", job_title: str = "",
                 job_url: str = "", status: str = "sent"):
     records = load_sent()
+    now = datetime.now(timezone.utc)
     records.append({
         "email": email.lower().strip(),
         "company": company,
@@ -50,7 +51,9 @@ def record_sent(email: str, company: str, hr_name: str = "",
         "role_key": role_key,
         "job_title": job_title,
         "job_url": job_url,
-        "sent_at": datetime.now(timezone.utc).isoformat(),
+        "sent_at": now.isoformat(),
+        "sent_date": now.strftime("%Y-%m-%d"),
+        "sent_day": now.strftime("%A"),
         "status": status,
         "followup_sent_at": None,
     })
@@ -61,7 +64,10 @@ def record_sent(email: str, company: str, hr_name: str = "",
 def record_sent_batch(entries: list[dict]):
     """Write multiple sent records in one file I/O operation."""
     records = load_sent()
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(timezone.utc)
+    now_iso = now.isoformat()
+    sent_date = now.strftime("%Y-%m-%d")
+    sent_day = now.strftime("%A")
     for entry in entries:
         records.append({
             "email": entry["email"].lower().strip(),
@@ -70,7 +76,9 @@ def record_sent_batch(entries: list[dict]):
             "role_key": entry.get("role_key", "ai_ml_engineer"),
             "job_title": entry.get("job_title", ""),
             "job_url": entry.get("job_url", ""),
-            "sent_at": now,
+            "sent_at": now_iso,
+            "sent_date": sent_date,
+            "sent_day": sent_day,
             "status": entry.get("status", "sent"),
             "followup_sent_at": None,
         })

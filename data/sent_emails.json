@@ -8,7 +8,9 @@
     "job_url": "https://www.linkedin.com/search/results/content/",
     "sent_at": "2026-12-21T02:27:10.650852+00:00",
     "status": "dry_run",
-    "followup_sent_at": null
+    "followup_sent_at": null,
+    "sent_date": "2026-12-21",
+    "sent_day": "Monday"
   },
   {
     "email": "pradeep@dizercorp.com",
@@ -19,7 +21,9 @@
     "job_url": "https://www.linkedin.com/search/results/content/",
     "sent_at": "2026-12-21T02:27:10.650852+00:00",
     "status": "dry_run",
-    "followup_sent_at": null
+    "followup_sent_at": null,
+    "sent_date": "2026-12-21",
+    "sent_day": "Monday"
   },
   {
     "email": "jackhsu@phoenexuk.co",
@@ -30,7 +34,9 @@
     "job_url": "https://www.linkedin.com/search/results/content/",
     "sent_at": "2026-12-21T02:27:10.650852+00:00",
     "status": "dry_run",
-    "followup_sent_at": null
+    "followup_sent_at": null,
+    "sent_date": "2026-12-21",
+    "sent_day": "Monday"
   },
   {
     "email": "narayaniforceindia@gmail.com",
@@ -41,7 +47,9 @@
     "job_url": "https://www.linkedin.com/search/results/content/",
     "sent_at": "2026-12-21T02:27:10.650852+00:00",
     "status": "dry_run",
-    "followup_sent_at": null
+    "followup_sent_at": null,
+    "sent_date": "2026-12-21",
+    "sent_day": "Monday"
   },
   {
     "email": "alok@alpgroupindia.com",
@@ -52,7 +60,9 @@
     "job_url": "https://www.linkedin.com/search/results/content/",
     "sent_at": "2026-12-21T02:27:10.650852+00:00",
     "status": "dry_run",
-    "followup_sent_at": null
+    "followup_sent_at": null,
+    "sent_date": "2026-12-21",
+    "sent_day": "Monday"
   },
   {
     "email": "nitaigroup.12@gmail.com",
@@ -63,7 +73,9 @@
     "job_url": "https://www.linkedin.com/search/results/content/",
     "sent_at": "2026-12-21T02:27:10.650852+00:00",
     "status": "dry_run",
-    "followup_sent_at": null
+    "followup_sent_at": null,
+    "sent_date": "2026-12-21",
+    "sent_day": "Monday"
   },
   {
     "email": "pbnitaigroup@gmail.com",
@@ -74,7 +86,9 @@
     "job_url": "https://www.linkedin.com/search/results/content/",
     "sent_at": "2026-12-21T02:27:10.650852+00:00",
     "status": "dry_run",
-    "followup_sent_at": null
+    "followup_sent_at": null,
+    "sent_date": "2026-12-21",
+    "sent_day": "Monday"
   },
   {
     "email": "talentconnectsource@gmail.com",
@@ -85,7 +99,9 @@
     "job_url": "https://www.linkedin.com/search/results/content/",
     "sent_at": "2026-12-21T02:27:10.650852+00:00",
     "status": "dry_run",
-    "followup_sent_at": null
+    "followup_sent_at": null,
+    "sent_date": "2026-12-21",
+    "sent_day": "Monday"
   },
   {
     "email": "sameerk@aptask.com",
@@ -96,7 +112,9 @@
     "job_url": "https://www.linkedin.com/search/results/content/",
     "sent_at": "2026-12-21T02:55:21.036212+00:00",
     "status": "sent",
-    "followup_sent_at": null
+    "followup_sent_at": null,
+    "sent_date": "2026-12-21",
+    "sent_day": "Monday"
   },
   {
     "email": "pradeep@dizercorp.com",
@@ -107,7 +125,9 @@
     "job_url": "https://www.linkedin.com/search/results/content/",
     "sent_at": "2026-12-21T02:55:21.036212+00:00",
     "status": "sent",
-    "followup_sent_at": null
+    "followup_sent_at": null,
+    "sent_date": "2026-12-21",
+    "sent_day": "Monday"
   },
   {
     "email": "jackhsu@phoenexuk.co",
@@ -118,7 +138,9 @@
     "job_url": "https://www.linkedin.com/search/results/content/",
     "sent_at": "2026-12-21T02:55:21.036212+00:00",
     "status": "sent",
-    "followup_sent_at": null
+    "followup_sent_at": null,
+    "sent_date": "2026-12-21",
+    "sent_day": "Monday"
   },
   {
     "email": "narayaniforceindia@gmail.com",
@@ -129,7 +151,9 @@
     "job_url": "https://www.linkedin.com/search/results/content/",
     "sent_at": "2026-12-21T02:55:21.036212+00:00",
     "status": "sent",
-    "followup_sent_at": null
+    "followup_sent_at": null,
+    "sent_date": "2026-12-21",
+    "sent_day": "Monday"
   },
   {
     "email": "alok@alpgroupindia.com",
@@ -140,7 +164,9 @@
     "job_url": "https://www.linkedin.com/search/results/content/",
     "sent_at": "2026-12-21T02:55:21.036212+00:00",
     "status": "sent",
-    "followup_sent_at": null
+    "followup_sent_at": null,
+    "sent_date": "2026-12-21",
+    "sent_day": "Monday"
   },
   {
     "email": "nitaigroup.12@gmail.com",
@@ -151,7 +177,9 @@
     "job_url": "https://www.linkedin.com/search/results/content/",
     "sent_at": "2026-12-21T02:55:21.036212+00:00",
     "status": "sent",
-    "followup_sent_at": null
+    "followup_sent_at": null,
+    "sent_date": "2026-12-21",
+    "sent_day": "Monday"
   },
   {
     "email": "pbnitaigroup@gmail.com",
@@ -162,7 +190,9 @@
     "job_url": "https://www.linkedin.com/search/results/content/",
     "sent_at": "2026-12-21T02:55:21.036212+00:00",
     "status": "sent",
-    "followup_sent_at": null
+    "followup_sent_at": null,
+    "sent_date": "2026-12-21",
+    "sent_day": "Monday"
   },
   {
     "email": "talentconnectsource@gmail.com",
@@ -173,6 +203,8 @@
     "job_url": "https://www.linkedin.com/search/results/content/",
     "sent_at": "2026-12-21T02:55:21.036212+00:00",
     "status": "sent",
-    "followup_sent_at": null
+    "followup_sent_at": null,
+    "sent_date": "2026-12-21",
+    "sent_day": "Monday"
   }
 ]

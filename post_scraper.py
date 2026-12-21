@@ -179,12 +179,22 @@ async def _save_cookies(page: Page):
 
 
 async def _load_cookies(context) -> bool:
+    # Try env var first (for GitHub Actions), then local file
+    cookie_env = os.getenv("LINKEDIN_COOKIES", "")
+    if cookie_env:
+        try:
+            cookies = json.loads(cookie_env)
+            await context.add_cookies(cookies)
+            logger.info("Loaded LinkedIn cookies from LINKEDIN_COOKIES env var")
+            return True
+        except Exception:
+            logger.warning("Failed to parse LINKEDIN_COOKIES env var")
     if not COOKIE_PATH.exists():
         return False
     try:
         cookies = json.loads(COOKIE_PATH.read_text())
         await context.add_cookies(cookies)
-        logger.info("Loaded saved LinkedIn cookies")
+        logger.info("Loaded saved LinkedIn cookies from file")
         return True
     except Exception:
         return False

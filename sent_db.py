@@ -108,5 +108,20 @@ def record_followup(email: str):
     logger.info("Recorded follow-up: %s", email)
 
 
-def get_sent_emails() -> set[str]:
-    return {r["email"].lower().strip() for r in load_sent() if r.get("status") != "dry_run"}
+def get_sent_emails(cooldown_days: int = 30) -> set[str]:
+    """Return emails sent within the last cooldown_days. Older entries are ignored
+    so the same person can be re-emailed if they post a new opportunity."""
+    cutoff = datetime.now(timezone.utc) - timedelta(days=cooldown_days)
+    result = set()
+    for r in load_sent():
+        if r.get("status") == "dry_run":
+            continue
+        try:
+            sent_at = datetime.fromisoformat(r["sent_at"])
+            if sent_at.tzinfo is None:
+                sent_at = sent_at.replace(tzinfo=timezone.utc)
+            if sent_at >= cutoff:
+                result.add(r["email"].lower().strip())
+        except (ValueError, KeyError):
+            result.add(r["email"].lower().strip())
+    return result

@@ -203,7 +203,7 @@ Profile details (name, experience, skills) are managed on the API side, not in t
 }
 ```
 
-- **Dedup**: Same email is never sent twice (`get_sent_emails()` checks before sending)
+- **30-day cooldown**: Same email is skipped only if sent within the last 30 days. After 30 days, the person can be re-emailed if they post a new opportunity. Old entries stay in the DB for history
 - **Follow-up tracking**: `followup_sent_at` is set when follow-up is sent — prevents double follow-ups
 - **Week scope**: Follow-ups only target emails from the last 6 days (current week's Tue-Sat sends)
 - **Dry-run safe**: `status: "dry_run"` entries don't block real sends

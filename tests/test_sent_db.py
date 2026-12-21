@@ -117,3 +117,28 @@ class TestSentDB:
         self.tmp_path.write_text("not valid json {{{")
         records = sent_db.load_sent()
         assert records == []
+
+    def test_get_sent_emails_excludes_old_entries(self):
+        from datetime import datetime, timezone, timedelta
+        import json
+        old_date = (datetime.now(timezone.utc) - timedelta(days=45)).isoformat()
+        recent_date = (datetime.now(timezone.utc) - timedelta(days=5)).isoformat()
+        records = [
+            {"email": "old@test.com", "sent_at": old_date, "status": "sent"},
+            {"email": "recent@test.com", "sent_at": recent_date, "status": "sent"},
+        ]
+        self.tmp_path.write_text(json.dumps(records))
+        emails = sent_db.get_sent_emails(cooldown_days=30)
+        assert "recent@test.com" in emails
+        assert "old@test.com" not in emails
+
+    def test_get_sent_emails_old_entry_allows_resend(self):
+        from datetime import datetime, timezone, timedelta
+        import json
+        old_date = (datetime.now(timezone.utc) - timedelta(days=31)).isoformat()
+        records = [
+            {"email": "repeat@test.com", "sent_at": old_date, "status": "sent"},
+        ]
+        self.tmp_path.write_text(json.dumps(records))
+        emails = sent_db.get_sent_emails(cooldown_days=30)
+        assert "repeat@test.com" not in emails

@@ -324,3 +324,197 @@ class TestRemoteFreelanceFilter:
     def test_global_queries_have_no_india(self):
         for q in GLOBAL_QUERIES:
             assert "india" not in q.lower(), f"Global query should not have India: {q}"
+
+    def test_india_queries_have_india(self):
+        for q in INDIA_QUERIES:
+            assert "india" in q.lower(), f"India query should have India: {q}"
+
+    def test_detects_distributed(self):
+        assert _is_remote_or_freelance("Join our distributed team as AI engineer")
+
+    def test_detects_hybrid_remote(self):
+        assert _is_remote_or_freelance("Hybrid remote position for ML engineer")
+
+    def test_detects_location_independent(self):
+        assert _is_remote_or_freelance("Location independent role for backend dev")
+
+    def test_detects_freelancer(self):
+        assert _is_remote_or_freelance("Need a freelancer for Python project")
+
+    def test_detects_contractor(self):
+        assert _is_remote_or_freelance("Looking for contractor to build AI pipeline")
+
+    def test_rejects_office_only_post(self):
+        assert not _is_remote_or_freelance("Hiring AI engineer at our Mumbai office, full time onsite role")
+
+    def test_rejects_no_work_type_mentioned(self):
+        assert not _is_remote_or_freelance("We need a senior Python developer with 5 years experience")
+
+
+class TestEmailEdgeCases:
+    def test_valid_subdomain_email(self):
+        assert _is_valid_email("hire@jobs.company.com")
+
+    def test_valid_plus_email(self):
+        assert _is_valid_email("user+tag@company.com")
+
+    def test_valid_dots_in_local(self):
+        assert _is_valid_email("first.last@company.com")
+
+    def test_rejects_tempmail(self):
+        assert not _is_valid_email("user@tempmail.com")
+
+    def test_rejects_yopmail(self):
+        assert not _is_valid_email("user@yopmail.com")
+
+    def test_rejects_github_domain(self):
+        assert not _is_valid_email("user@github.com")
+
+    def test_rejects_svg_extension(self):
+        assert not _is_valid_email("icon@logo.svg")
+
+    def test_rejects_css_extension(self):
+        assert not _is_valid_email("style@theme.css")
+
+    def test_rejects_newsletter_prefix(self):
+        assert not _is_valid_email("newsletter@company.com")
+
+    def test_rejects_abuse_prefix(self):
+        assert not _is_valid_email("abuse@company.com")
+
+    def test_extracts_from_messy_text(self):
+        text = "DM me or mail at careers@startup.io, cc:  JOBS@startup.io for the role"
+        result = _extract_emails_from_text(text)
+        assert "careers@startup.io" in result
+        assert "jobs@startup.io" in result
+
+    def test_handles_email_in_parentheses(self):
+        text = "Contact us (apply@techco.com) for opportunities"
+        result = _extract_emails_from_text(text)
+        assert "apply@techco.com" in result
+
+    def test_handles_email_after_colon(self):
+        text = "Email: talent@company.in"
+        result = _extract_emails_from_text(text)
+        assert "talent@company.in" in result
+
+
+class TestClassificationEdgeCases:
+    def test_llm_is_p1(self):
+        priority, role = _classify_post("Building LLM products, need an engineer")
+        assert priority == 1
+        assert role == "ai_ml_engineer"
+
+    def test_rag_is_p1(self):
+        priority, role = _classify_post("Need engineer for RAG pipeline development")
+        assert priority == 1
+        assert role == "ai_ml_engineer"
+
+    def test_langchain_is_p1(self):
+        priority, role = _classify_post("Hiring developer with LangChain experience")
+        assert priority == 1
+        assert role == "ai_ml_engineer"
+
+    def test_pytorch_is_p1(self):
+        priority, role = _classify_post("Looking for PyTorch engineer for vision model")
+        assert priority == 1
+        assert role == "ai_ml_engineer"
+
+    def test_huggingface_is_p1(self):
+        priority, role = _classify_post("Need HuggingFace fine-tuning expert")
+        assert priority == 1
+        assert role == "ai_ml_engineer"
+
+    def test_agentic_ai_is_p1(self):
+        priority, role = _classify_post("Building agentic AI systems, hiring now")
+        assert priority == 1
+        assert role == "ai_ml_engineer"
+
+    def test_flask_is_p2(self):
+        priority, role = _classify_post("Flask developer needed for REST API project")
+        assert priority == 2
+        assert role == "python_developer"
+
+    def test_api_developer_is_p2(self):
+        priority, role = _classify_post("API developer needed for backend services")
+        assert priority == 2
+        assert role == "python_developer"
+
+    def test_sre_is_p3(self):
+        priority, role = _classify_post("Hiring SRE for production reliability")
+        assert priority == 3
+        assert role == "cloud_devops_engineer"
+
+    def test_fullstack_is_p3(self):
+        priority, role = _classify_post("Fullstack developer needed for product team")
+        assert priority == 3
+        assert role == "software_engineer"
+
+    def test_excludes_etl_developer(self):
+        priority, _ = _classify_post("ETL developer with Airflow experience needed")
+        assert priority == 0
+
+    def test_excludes_react_developer(self):
+        priority, _ = _classify_post("React developer for our frontend team")
+        assert priority == 0
+
+    def test_excludes_angular_developer(self):
+        priority, _ = _classify_post("Angular developer for web application")
+        assert priority == 0
+
+    def test_excludes_seo_specialist(self):
+        priority, _ = _classify_post("SEO specialist needed for marketing team")
+        assert priority == 0
+
+    def test_excludes_sales_executive(self):
+        priority, _ = _classify_post("Sales executive for enterprise segment")
+        assert priority == 0
+
+    def test_ai_priority_over_devops(self):
+        priority, role = _classify_post("AI engineer to build MLOps DevOps pipeline")
+        assert priority == 1
+        assert role == "ai_ml_engineer"
+
+    def test_python_priority_over_software(self):
+        priority, role = _classify_post("Python developer software engineer role")
+        assert priority == 2
+        assert role == "python_developer"
+
+
+class TestCompanyEdgeCases:
+    def test_extracts_company_with_organization_prefix(self):
+        text = "Organization: Accenture Labs, working on AI"
+        company = _extract_company_from_text(text)
+        assert company == "Accenture Labs"
+
+    def test_rejects_long_company(self):
+        text = "working at " + "A" * 55
+        company = _extract_company_from_text(text)
+        assert company == ""
+
+    def test_rejects_short_company(self):
+        text = "working at AB"
+        company = _extract_company_from_text(text)
+        assert company == ""
+
+
+class TestPosterNameEdgeCases:
+    def test_ignores_all_lowercase(self):
+        text = "looking for talent\nhiring now\nsend resume"
+        name = _extract_poster_name(text)
+        assert name == ""
+
+    def test_ignores_single_word(self):
+        text = "Recruiter\nHiring for AI role"
+        name = _extract_poster_name(text)
+        assert name == ""
+
+    def test_extracts_four_part_name(self):
+        text = "Syed Mohammed Ali Khan\n3rd+\nRecruiter"
+        name = _extract_poster_name(text)
+        assert name == "Syed Mohammed Ali Khan"
+
+    def test_ignores_five_part_string(self):
+        text = "One Two Three Four Five\nRecruiter at TCS"
+        name = _extract_poster_name(text)
+        assert name == ""

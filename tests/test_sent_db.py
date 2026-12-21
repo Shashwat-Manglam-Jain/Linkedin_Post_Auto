@@ -151,7 +151,6 @@ class TestSentDB:
         assert "old@test.com" not in emails
 
     def test_get_sent_emails_old_entry_allows_resend(self):
-        from datetime import datetime, timezone, timedelta
         import json
         old_date = (datetime.now(timezone.utc) - timedelta(days=31)).isoformat()
         records = [
@@ -160,3 +159,112 @@ class TestSentDB:
         self.tmp_path.write_text(json.dumps(records))
         emails = sent_db.get_sent_emails(cooldown_days=30)
         assert "repeat@test.com" not in emails
+
+    def test_get_sent_emails_excludes_dry_run(self):
+        sent_db.record_sent("dry@test.com", "X", status="dry_run")
+        emails = sent_db.get_sent_emails()
+        assert "dry@test.com" not in emails
+
+    def test_get_sent_emails_includes_sent(self):
+        sent_db.record_sent("real@test.com", "X", status="sent")
+        emails = sent_db.get_sent_emails()
+        assert "real@test.com" in emails
+
+    def test_get_sent_emails_includes_failed(self):
+        sent_db.record_sent("fail@test.com", "X", status="failed")
+        emails = sent_db.get_sent_emails()
+        assert "fail@test.com" in emails
+
+    def test_cooldown_boundary_within_30_days(self):
+        import json
+        within_30 = (datetime.now(timezone.utc) - timedelta(days=29, hours=23)).isoformat()
+        records = [{"email": "edge@test.com", "sent_at": within_30, "status": "sent"}]
+        self.tmp_path.write_text(json.dumps(records))
+        emails = sent_db.get_sent_emails(cooldown_days=30)
+        assert "edge@test.com" in emails
+
+    def test_cooldown_boundary_just_past_30_days(self):
+        import json
+        past_30 = (datetime.now(timezone.utc) - timedelta(days=30, seconds=1)).isoformat()
+        records = [{"email": "expired@test.com", "sent_at": past_30, "status": "sent"}]
+        self.tmp_path.write_text(json.dumps(records))
+        emails = sent_db.get_sent_emails(cooldown_days=30)
+        assert "expired@test.com" not in emails
+
+    def test_record_sent_stores_all_fields(self):
+        sent_db.record_sent("full@test.com", "FullCo", hr_name="John",
+                            role_key="python_developer", job_title="Dev",
+                            job_url="https://example.com", status="sent")
+        r = sent_db.load_sent()[0]
+        assert r["email"] == "full@test.com"
+        assert r["company"] == "FullCo"
+        assert r["hr_name"] == "John"
+        assert r["role_key"] == "python_developer"
+        assert r["job_title"] == "Dev"
+        assert r["job_url"] == "https://example.com"
+        assert r["status"] == "sent"
+        assert r["followup_sent_at"] is None
+        assert r["sent_date"] is not None
+        assert r["sent_day"] is not None
+
+    def test_record_sent_lowercases_email(self):
+        sent_db.record_sent("USER@COMPANY.COM", "Co")
+        r = sent_db.load_sent()[0]
+        assert r["email"] == "user@company.com"
+
+    def test_batch_lowercases_email(self):
+        entries = [{"email": "UPPER@TEST.COM", "company": "X", "status": "sent"}]
+        sent_db.record_sent_batch(entries)
+        r = sent_db.load_sent()[0]
+        assert r["email"] == "upper@test.com"
+
+    def test_get_week_sent_respects_days_param(self):
+        sent_db.record_sent("recent@test.com", "X")
+        records = sent_db.load_sent()
+        four_days_ago = (datetime.now(timezone.utc) - timedelta(days=4)).isoformat()
+        records.append({
+            "email": "older@test.com", "company": "Y",
+            "sent_at": four_days_ago, "status": "sent",
+            "followup_sent_at": None,
+        })
+        sent_db._save(records)
+        week3 = sent_db.get_week_sent(days=3)
+        week6 = sent_db.get_week_sent(days=6)
+        emails3 = [r["email"] for r in week3]
+        emails6 = [r["email"] for r in week6]
+        assert "recent@test.com" in emails3
+        assert "older@test.com" not in emails3
+        assert "older@test.com" in emails6
+
+    def test_followup_does_not_affect_unsent(self):
+        sent_db.record_sent("first@test.com", "A")
+        sent_db.record_sent("second@test.com", "B")
+        sent_db.record_followup("first@test.com")
+        records = sent_db.load_sent()
+        assert records[0]["followup_sent_at"] is not None
+        assert records[1]["followup_sent_at"] is None
+
+    def test_multiple_records_same_email(self):
+        import json
+        old = (datetime.now(timezone.utc) - timedelta(days=45)).isoformat()
+        new = datetime.now(timezone.utc).isoformat()
+        records = [
+            {"email": "repeat@test.com", "sent_at": old, "status": "sent"},
+            {"email": "repeat@test.com", "sent_at": new, "status": "sent"},
+        ]
+        self.tmp_path.write_text(json.dumps(records))
+        emails = sent_db.get_sent_emails(cooldown_days=30)
+        assert "repeat@test.com" in emails
+
+    def test_missing_sent_at_still_included(self):
+        import json
+        records = [{"email": "nodate@test.com", "status": "sent"}]
+        self.tmp_path.write_text(json.dumps(records))
+        emails = sent_db.get_sent_emails(cooldown_days=30)
+        assert "nodate@test.com" in emails
+
+    def test_db_file_created_if_missing(self):
+        self.tmp_path.unlink()
+        records = sent_db.load_sent()
+        assert records == []
+        assert self.tmp_path.exists()

@@ -12,6 +12,10 @@ from post_scraper import (
     _extract_poster_name,
     _extract_company_from_text,
     _split_posts,
+    _is_remote_or_freelance,
+    INDIA_QUERIES,
+    GLOBAL_QUERIES,
+    SEARCH_QUERIES,
 )
 
 
@@ -288,3 +292,35 @@ class TestEndToEnd:
         # Second post should be excluded (marketing/SEO)
         priority2, _ = _classify_post(posts[1])
         assert priority2 == 0
+
+
+class TestRemoteFreelanceFilter:
+    def test_detects_remote(self):
+        assert _is_remote_or_freelance("Hiring remote AI engineer")
+
+    def test_detects_freelance(self):
+        assert _is_remote_or_freelance("Looking for freelance Python developer")
+
+    def test_detects_contract(self):
+        assert _is_remote_or_freelance("Contract position for ML engineer")
+
+    def test_detects_wfh(self):
+        assert _is_remote_or_freelance("Work from home developer needed")
+
+    def test_detects_worldwide(self):
+        assert _is_remote_or_freelance("Hiring worldwide for AI role")
+
+    def test_rejects_onsite_only(self):
+        assert not _is_remote_or_freelance("Hiring AI engineer in Bangalore office")
+
+    def test_case_insensitive(self):
+        assert _is_remote_or_freelance("REMOTE AI ENGINEER NEEDED")
+
+    def test_query_lists_are_separate(self):
+        assert len(INDIA_QUERIES) > 0
+        assert len(GLOBAL_QUERIES) > 0
+        assert len(SEARCH_QUERIES) == len(INDIA_QUERIES) + len(GLOBAL_QUERIES)
+
+    def test_global_queries_have_no_india(self):
+        for q in GLOBAL_QUERIES:
+            assert "india" not in q.lower(), f"Global query should not have India: {q}"

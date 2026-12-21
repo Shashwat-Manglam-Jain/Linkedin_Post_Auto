@@ -33,20 +33,20 @@ SKIP_EMAIL_PREFIXES = {
     "mailer-daemon", "donotreply", "bounces", "devnull",
 }
 
-SEARCH_QUERIES = [
+INDIA_QUERIES = [
     # P1: AI/GenAI — highest priority
     "#hiring AI engineer email resume India",
-    "#hiring GenAI engineer send resume",
+    "#hiring GenAI engineer send resume India",
     "#hiring machine learning engineer email India",
-    "actively hiring AI ML engineer email",
-    "looking for LLM engineer share resume email",
+    "actively hiring AI ML engineer email India",
+    "looking for LLM engineer share resume email India",
     "hiring deep learning NLP engineer email India",
-    "immediate hiring AI engineer drop resume",
-    "#GenAI #hiring engineer email remote",
+    "immediate hiring AI engineer drop resume India",
+    "#GenAI #hiring engineer email remote India",
     # P2: Python/Backend
     "#hiring Python developer email resume India",
-    "#hiring backend developer Django FastAPI email",
-    "looking for Python developer send resume email",
+    "#hiring backend developer Django FastAPI email India",
+    "looking for Python developer send resume email India",
     "actively hiring backend engineer email India",
     # P3: Software/Cloud/DevOps
     "#hiring software engineer email resume India",
@@ -56,7 +56,9 @@ SEARCH_QUERIES = [
     "freelance Python AI developer remote email India",
     "contract hiring engineer remote email India",
     "remote hiring developer share resume email India",
-    # Global Remote & Freelance
+]
+
+GLOBAL_QUERIES = [
     "#hiring remote AI engineer email resume",
     "#hiring remote machine learning engineer email",
     "remote GenAI LLM engineer hiring email resume",
@@ -67,6 +69,14 @@ SEARCH_QUERIES = [
     "contract remote AI developer email resume",
     "work from home developer hiring email resume",
     "worldwide remote engineer hiring email",
+]
+
+SEARCH_QUERIES = INDIA_QUERIES + GLOBAL_QUERIES
+
+REMOTE_FREELANCE_KW = [
+    "remote", "freelance", "freelancer", "contract", "contractor",
+    "work from home", "wfh", "anywhere", "worldwide", "global",
+    "distributed", "location independent", "hybrid remote",
 ]
 
 COOKIE_PATH = Path(__file__).parent / "data" / "linkedin_cookies.json"
@@ -277,7 +287,12 @@ def _split_posts(main_text: str) -> list[str]:
     return posts
 
 
-async def _search_posts(page: Page, query: str) -> list[dict]:
+def _is_remote_or_freelance(text: str) -> bool:
+    t = text.lower()
+    return any(kw in t for kw in REMOTE_FREELANCE_KW)
+
+
+async def _search_posts(page: Page, query: str, global_query: bool = False) -> list[dict]:
     """Search LinkedIn for posts matching query and extract emails."""
     results: list[dict] = []
     encoded = query.replace(" ", "%20")
@@ -309,6 +324,8 @@ async def _search_posts(page: Page, query: str) -> list[dict]:
     for post_text in posts:
         emails = _extract_emails_from_text(post_text)
         if not emails:
+            continue
+        if global_query and not _is_remote_or_freelance(post_text):
             continue
         priority, role_key = _classify_post(post_text)
         poster = _extract_poster_name(post_text)
@@ -350,9 +367,12 @@ async def scrape_linkedin_posts() -> list[dict]:
                 logger.error("Could not log into LinkedIn. Aborting scrape.")
                 return []
 
+            global_start = len(INDIA_QUERIES)
             for i, query in enumerate(SEARCH_QUERIES):
-                logger.info("[%d/%d] Searching: %s", i + 1, len(SEARCH_QUERIES), query[:50])
-                results = await _search_posts(page, query)
+                is_global = i >= global_start
+                label = "GLOBAL" if is_global else "INDIA"
+                logger.info("[%d/%d] [%s] Searching: %s", i + 1, len(SEARCH_QUERIES), label, query[:50])
+                results = await _search_posts(page, query, global_query=is_global)
                 all_results.extend(results)
                 if results:
                     logger.info("  Found %d emails in this search", len(results))

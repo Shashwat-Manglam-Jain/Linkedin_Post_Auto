@@ -1,1 +1,90 @@
-[]
+[
+  {
+    "email": "sameerk@aptask.com",
+    "company": "ApTask",
+    "hr_name": "Sameer Ahmed Khan",
+    "role_key": "ai_ml_engineer",
+    "job_title": "P1 post",
+    "job_url": "https://www.linkedin.com/search/results/content/",
+    "sent_at": "2026-12-21T02:27:10.650852+00:00",
+    "status": "dry_run",
+    "followup_sent_at": null
+  },
+  {
+    "email": "pradeep@dizercorp.com",
+    "company": "",
+    "hr_name": "",
+    "role_key": "ai_ml_engineer",
+    "job_title": "P1 post",
+    "job_url": "https://www.linkedin.com/search/results/content/",
+    "sent_at": "2026-12-21T02:27:10.650852+00:00",
+    "status": "dry_run",
+    "followup_sent_at": null
+  },
+  {
+    "email": "jackhsu@phoenexuk.co",
+    "company": "",
+    "hr_name": "PheoNEXAsia.AI Limited",
+    "role_key": "ai_ml_engineer",
+    "job_title": "P1 post",
+    "job_url": "https://www.linkedin.com/search/results/content/",
+    "sent_at": "2026-12-21T02:27:10.650852+00:00",
+    "status": "dry_run",
+    "followup_sent_at": null
+  },
+  {
+    "email": "narayaniforceindia@gmail.com",
+    "company": "",
+    "hr_name": "",
+    "role_key": "ai_ml_engineer",
+    "job_title": "P1 post",
+    "job_url": "https://www.linkedin.com/search/results/content/",
+    "sent_at": "2026-12-21T02:27:10.650852+00:00",
+    "status": "dry_run",
+    "followup_sent_at": null
+  },
+  {
+    "email": "alok@alpgroupindia.com",
+    "company": "ALP Talent solutions",
+    "hr_name": "SUBHAM KUMAR",
+    "role_key": "ai_ml_engineer",
+    "job_title": "P1 post",
+    "job_url": "https://www.linkedin.com/search/results/content/",
+    "sent_at": "2026-12-21T02:27:10.650852+00:00",
+    "status": "dry_run",
+    "followup_sent_at": null
+  },
+  {
+    "email": "nitaigroup.12@gmail.com",
+    "company": "",
+    "hr_name": "PRABHAT BHANU",
+    "role_key": "ai_ml_engineer",
+    "job_title": "P1 post",
+    "job_url": "https://www.linkedin.com/search/results/content/",
+    "sent_at": "2026-12-21T02:27:10.650852+00:00",
+    "status": "dry_run",
+    "followup_sent_at": null
+  },
+  {
+    "email": "pbnitaigroup@gmail.com",
+    "company": "",
+    "hr_name": "PRABHAT BHANU",
+    "role_key": "ai_ml_engineer",
+    "job_title": "P1 post",
+    "job_url": "https://www.linkedin.com/search/results/content/",
+    "sent_at": "2026-12-21T02:27:10.650852+00:00",
+    "status": "dry_run",
+    "followup_sent_at": null
+  },
+  {
+    "email": "talentconnectsource@gmail.com",
+    "company": "Confidential",
+    "hr_name": "",
+    "role_key": "ai_ml_engineer",
+    "job_title": "P1 post",
+    "job_url": "https://www.linkedin.com/search/results/content/",
+    "sent_at": "2026-12-21T02:27:10.650852+00:00",
+    "status": "dry_run",
+    "followup_sent_at": null
+  }
+]

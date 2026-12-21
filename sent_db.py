@@ -109,4 +109,4 @@ def record_followup(email: str):
 
 
 def get_sent_emails() -> set[str]:
-    return {r["email"].lower().strip() for r in load_sent()}
+    return {r["email"].lower().strip() for r in load_sent() if r.get("status") != "dry_run"}

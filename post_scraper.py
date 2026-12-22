@@ -452,17 +452,7 @@ async def _ensure_logged_in(page: Page) -> bool:
         except Exception:
             pass
 
-    # In CI, credential login never works (LinkedIn blocks datacenter IPs)
-    if os.getenv("GITHUB_ACTIONS"):
-        logger.error(
-            "LINKEDIN_COOKIES expired and credential login does not work in CI. "
-            "Update the LINKEDIN_COOKIES secret: log into LinkedIn in your browser → "
-            "DevTools → Application → Cookies → linkedin.com → copy the 'li_at' "
-            "cookie value → paste it as the LINKEDIN_COOKIES secret in GitHub."
-        )
-        return False
-
-    # Fall back to credentials (local only)
+    # Fall back to credentials
     await page.context.clear_cookies()
     return await _login_with_credentials(page, email, password)
 

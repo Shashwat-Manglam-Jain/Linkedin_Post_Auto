@@ -70,6 +70,14 @@ jobs:
             python run.py
           fi
 
+      - name: Upload debug screenshot
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: login-debug
+          path: data/login_debug.png
+          if-no-files-found: ignore
+
       - name: Save sent emails DB
         if: always()
         uses: actions/cache/save@v4

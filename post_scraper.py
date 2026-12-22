@@ -373,6 +373,22 @@ async def _login(page: Page) -> bool:
         await _save_cookies(page)
         return True
 
+    # If login form not found, capture screenshot for debugging
+    if await page.locator(login_input).count() == 0:
+        screenshot_path = Path(__file__).parent / "data" / "login_debug.png"
+        screenshot_path.parent.mkdir(parents=True, exist_ok=True)
+        await page.screenshot(path=str(screenshot_path))
+        page_title = await page.title()
+        logger.error(
+            "Login form not found! URL: %s | Title: %s | Screenshot: %s",
+            page.url[:80], page_title[:60], screenshot_path,
+        )
+        if "checkpoint" in page.url or "challenge" in page.url:
+            logger.error("LinkedIn CAPTCHA/challenge detected — update LINKEDIN_COOKIES secret with fresh cookies")
+        else:
+            logger.error("Update LINKEDIN_COOKIES secret: login from browser → export cookies → update GitHub secret")
+        return False
+
     email_input = page.locator(login_input).first
     await email_input.fill(email)
     await asyncio.sleep(random.uniform(0.5, 1))
@@ -397,7 +413,7 @@ async def _login(page: Page) -> bool:
         return True
 
     if "checkpoint" in page.url or "challenge" in page.url:
-        logger.warning("LinkedIn security checkpoint — may need manual verification")
+        logger.warning("LinkedIn security checkpoint — update LINKEDIN_COOKIES with fresh cookies")
         return False
 
     logger.warning("Login may have failed — URL: %s", page.url[:60])

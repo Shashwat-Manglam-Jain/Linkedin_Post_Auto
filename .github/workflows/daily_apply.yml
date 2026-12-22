@@ -20,6 +20,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: linkedin-pipeline
+  cancel-in-progress: false
+
 jobs:
   apply:
     runs-on: ubuntu-latest
@@ -43,12 +47,40 @@ jobs:
       - name: Install Playwright browser
         run: playwright install --with-deps chromium
 
+      - name: Save git version of DB
+        run: cp data/sent_emails.json /tmp/sent_emails_git.json 2>/dev/null || echo '[]' > /tmp/sent_emails_git.json
+
       - name: Restore sent emails DB
         uses: actions/cache@v4
         with:
           path: data/sent_emails.json
           key: sent-emails-${{ github.run_id }}
           restore-keys: sent-emails-
+
+      - name: Merge git and cache DB versions
+        run: |
+          python3 -c "
+          import json
+          def load(path):
+              try:
+                  with open(path) as f:
+                      return json.load(f)
+              except Exception:
+                  return []
+          git_data = load('/tmp/sent_emails_git.json')
+          cache_data = load('data/sent_emails.json')
+          seen = {}
+          for r in git_data + cache_data:
+              key = r.get('email', '').lower().strip()
+              status = r.get('status', '')
+              uid = f'{key}|{status}'
+              if uid not in seen:
+                  seen[uid] = r
+          merged = list(seen.values())
+          with open('data/sent_emails.json', 'w') as f:
+              json.dump(merged, f, indent=2, default=str)
+          print(f'Merged DB: {len(git_data)} git + {len(cache_data)} cache → {len(merged)} unique')
+          "
 
       - name: Restore LinkedIn cookies
         uses: actions/cache@v4
@@ -104,7 +136,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git reset origin/main
           git add data/sent_emails.json || true
           git diff --cached --quiet || git commit -m "Update sent_emails.json [skip ci]"
-          git pull --rebase origin main || true
-          git push origin main || true
+          git push origin main || echo "Push failed — data saved in cache"

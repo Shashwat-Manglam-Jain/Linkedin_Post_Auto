@@ -34,94 +34,94 @@ SKIP_EMAIL_PREFIXES = {
 }
 
 INDIA_QUERIES = [
-    # ── AI / GenAI (5) ──
-    "hiring AI engineer drop resume email India",
-    "hiring GenAI developer share resume India",
-    "machine learning engineer mail resume India",
-    "LLM engineer interested candidates India",
-    "hiring AI developer kindly share resume India",
+    # ── AI / GenAI (5) — varied phrases ──
+    "AI engineer hiring drop resume India",
+    "GenAI developer interested candidates India",
+    "machine learning engineer share resume India",
+    "LLM developer kindly forward resume India",
+    "AI ML hiring send CV mail India",
     # ── Data Science (4) ──
-    "hiring data scientist drop resume India",
-    "data analyst hiring send resume India",
-    "data science hiring mail resume India",
-    "data analytics hiring share resume India",
+    "data scientist hiring share resume India",
+    "data analyst interested candidates mail India",
+    "data science hiring send CV India",
+    "data analytics forward resume email India",
     # ── Python Developer (4) ──
-    "hiring Python developer drop resume India",
-    "Python developer send resume email India",
-    "hiring Django developer share resume India",
-    "FastAPI developer hiring mail India",
+    "Python developer hiring mail id India",
+    "Python engineer interested candidates India",
+    "Django developer hiring share resume India",
+    "FastAPI developer send CV hiring India",
     # ── DevOps (3) ──
-    "hiring DevOps engineer drop resume India",
-    "DevOps engineer send resume email India",
-    "cloud engineer hiring share resume India",
+    "DevOps engineer hiring share resume India",
+    "cloud engineer drop resume mail India",
+    "SRE engineer kindly send resume India",
     # ── Full Stack / Node.js (3) ──
-    "hiring full stack developer resume India",
-    "Node.js developer hiring email India",
-    "fullstack developer drop resume India",
+    "full stack developer hiring mail India",
+    "Node.js developer drop resume India",
+    "fullstack engineer interested candidates India",
     # ── Data Engineering (3) ──
-    "hiring data engineer drop resume India",
-    "ETL developer hiring mail resume India",
-    "data engineer send resume email India",
+    "data engineer hiring forward resume India",
+    "ETL developer send CV mail id India",
+    "data pipeline engineer drop resume India",
     # ── Tester / QA (3) ──
-    "hiring QA engineer drop resume India",
-    "automation tester hiring email India",
-    "selenium tester hiring share resume India",
+    "QA engineer hiring send resume India",
+    "selenium tester interested candidates India",
+    "playwright tester drop resume India",
     # ── React Native / App Dev (3) ──
-    "React Native developer hiring India",
-    "hiring app developer drop resume India",
-    "React Native hiring send resume India",
+    "React Native developer hiring email India",
+    "app developer share resume mail India",
+    "React Native engineer send CV India",
     # ── Frontend (3) ──
-    "hiring frontend developer resume India",
-    "React developer hiring email India",
-    "frontend developer drop resume India",
+    "frontend developer hiring mail id India",
+    "React developer share resume hiring India",
+    "Angular developer drop resume hiring India",
     # ── Broad catch-all (4) ──
-    "hiring developer drop resume email India",
-    "hiring engineer send CV email India",
-    "interested candidates resume email India",
-    "immediate hiring developer email India",
+    "urgent hiring developer email resume India",
+    "immediate opening engineer mail India",
+    "interested candidates developer resume India",
+    "hiring engineer kindly share CV India",
 ]
 
 GLOBAL_QUERIES = [
     # ── AI / GenAI (4) ──
-    "remote AI engineer drop resume email",
-    "remote GenAI developer share resume",
-    "remote ML engineer send CV email",
-    "remote LLM engineer hiring email",
+    "remote AI engineer share resume email",
+    "GenAI developer freelance send CV",
+    "ML engineer work from home hiring",
+    "remote LLM developer interested candidates",
     # ── Data Science (3) ──
-    "remote data scientist drop resume email",
-    "data scientist work from home email",
-    "remote data analyst hiring email",
+    "remote data scientist share resume",
+    "data analyst freelance work from home",
+    "data science remote hiring send CV",
     # ── Python / Django / FastAPI (3) ──
-    "remote Python developer drop resume",
-    "remote Django developer share resume",
-    "remote FastAPI developer send CV",
+    "remote Python developer mail resume",
+    "Django developer freelance share resume",
+    "FastAPI developer remote drop resume",
     # ── DevOps (3) ──
-    "remote DevOps engineer drop resume",
-    "remote cloud engineer share resume email",
-    "remote SRE engineer send CV email",
+    "remote DevOps engineer forward resume",
+    "cloud engineer freelance send CV",
+    "SRE engineer remote drop resume email",
     # ── Full Stack / Node.js (3) ──
-    "remote full stack developer resume email",
-    "remote Node.js developer share resume",
-    "remote fullstack developer send CV",
+    "remote full stack developer share resume",
+    "Node.js developer freelance hiring email",
+    "fullstack developer work from home resume",
     # ── Data Engineering (3) ──
-    "remote data engineer drop resume",
-    "data engineer work from home email",
-    "remote ETL developer hiring email",
+    "remote data engineer send CV email",
+    "ETL developer work from home hiring",
+    "data pipeline freelance remote resume",
     # ── Tester / QA (3) ──
     "remote QA engineer drop resume email",
-    "remote automation tester hiring email",
-    "remote selenium playwright tester email",
+    "automation tester freelance hiring email",
+    "selenium playwright remote tester resume",
     # ── React Native / App Dev (2) ──
-    "remote React Native developer email",
-    "remote app developer drop resume email",
+    "React Native developer remote freelance",
+    "remote app developer share resume email",
     # ── Frontend (3) ──
-    "remote frontend developer drop resume",
-    "remote React developer share resume",
-    "frontend developer work from home email",
+    "remote frontend developer send CV",
+    "React developer freelance work from home",
+    "Angular developer remote share resume",
     # ── Broad catch-all (3) ──
     "remote developer drop your resume email",
-    "worldwide remote developer resume email",
-    "contract remote developer kindly share",
+    "worldwide developer freelance send resume",
+    "contract remote engineer kindly share CV",
 ]
 
 SEARCH_QUERIES = INDIA_QUERIES + GLOBAL_QUERIES

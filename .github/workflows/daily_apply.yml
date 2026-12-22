@@ -77,7 +77,7 @@ jobs:
           fi
 
       - name: Upload debug screenshot
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: login-debug

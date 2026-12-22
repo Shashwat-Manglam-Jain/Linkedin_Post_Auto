@@ -419,11 +419,17 @@ async def _login_with_credentials(page: Page, email: str, password: str) -> bool
         await _save_cookies(page)
         return True
 
+    # Capture screenshot on any login failure for debugging
+    screenshot_path = Path(__file__).parent / "data" / "login_debug.png"
+    screenshot_path.parent.mkdir(parents=True, exist_ok=True)
+    await page.screenshot(path=str(screenshot_path))
+
     if "checkpoint" in page.url or "challenge" in page.url:
         logger.warning("CAPTCHA/challenge for %s — skipping", email)
         return False
 
-    logger.warning("Login failed for %s — URL: %s", email, page.url[:60])
+    page_title = await page.title()
+    logger.warning("Login failed for %s — URL: %s | Title: %s", email, page.url[:60], page_title[:40])
     return False
 
 

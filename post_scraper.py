@@ -16,6 +16,10 @@ from playwright.async_api import async_playwright, Page
 
 logger = logging.getLogger(__name__)
 
+
+class SessionExpiredError(Exception):
+    pass
+
 EMAIL_RE = re.compile(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
 
 SKIP_EMAIL_DOMAINS = {
@@ -499,15 +503,24 @@ async def _search_posts(page: Page, query: str, global_query: bool = False) -> l
     try:
         await page.goto(url, wait_until="domcontentloaded", timeout=60000)
     except Exception as e:
-        logger.warning("Failed to load search for %r: %s", query, str(e)[:60])
-        return results
+        err = str(e)
+        if "TOO_MANY_REDIRECTS" in err or "ERR_TOO_MANY" in err:
+            logger.warning("Redirect loop detected — session likely expired, re-logging in...")
+            if not await _relogin(page):
+                raise SessionExpiredError("Re-login failed after redirect loop")
+            try:
+                await page.goto(url, wait_until="domcontentloaded", timeout=60000)
+            except Exception:
+                return results
+        else:
+            logger.warning("Failed to load search for %r: %s", query, err[:60])
+            return results
 
     await asyncio.sleep(random.uniform(3, 5))
 
     if "login" in page.url or "authwall" in page.url:
         if not await _relogin(page):
-            logger.warning("Session expired and re-login failed")
-            return results
+            raise SessionExpiredError("Re-login failed after redirect to login page")
         try:
             await page.goto(url, wait_until="domcontentloaded", timeout=60000)
         except Exception:
@@ -574,14 +587,28 @@ async def scrape_linkedin_posts() -> list[dict]:
                 return []
 
             global_start = len(INDIA_QUERIES)
+            consecutive_failures = 0
             for i, query in enumerate(SEARCH_QUERIES):
                 is_global = i >= global_start
                 label = "GLOBAL" if is_global else "INDIA"
                 logger.info("[%d/%d] [%s] Searching: %s", i + 1, len(SEARCH_QUERIES), label, query[:50])
-                results = await _search_posts(page, query, global_query=is_global)
+                try:
+                    results = await _search_posts(page, query, global_query=is_global)
+                except SessionExpiredError as e:
+                    logger.error("Session lost and re-login failed: %s. Stopping scrape.", e)
+                    break
                 all_results.extend(results)
                 if results:
                     logger.info("  Found %d emails in this search", len(results))
+                    consecutive_failures = 0
+                else:
+                    consecutive_failures += 1
+                    if consecutive_failures >= 10:
+                        logger.warning("10 consecutive empty searches — session may be dead, attempting re-login...")
+                        if not await _relogin(page):
+                            logger.error("Re-login failed after 10 consecutive failures. Stopping.")
+                            break
+                        consecutive_failures = 0
                 await asyncio.sleep(random.uniform(5, 10))
 
             await _save_cookies(page)

@@ -521,9 +521,12 @@ async def _search_posts(page: Page, query: str, global_query: bool = False) -> l
 
     prev_height = 0
     for _ in range(10):
-        await page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-        await asyncio.sleep(random.uniform(1.5, 2.5))
-        cur_height = await page.evaluate("document.body.scrollHeight")
+        try:
+            await page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+            await asyncio.sleep(random.uniform(1.5, 2.5))
+            cur_height = await page.evaluate("document.body.scrollHeight")
+        except Exception:
+            break
         if cur_height == prev_height:
             break
         prev_height = cur_height

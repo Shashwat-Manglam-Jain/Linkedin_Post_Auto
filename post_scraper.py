@@ -352,6 +352,9 @@ async def _login(page: Page) -> bool:
     logger.info("Logging into LinkedIn as %s...", email)
     await page.goto("https://www.linkedin.com/login", wait_until="domcontentloaded", timeout=60000)
 
+    # LinkedIn uses id="username" (type="text") not type="email"
+    login_input = '#username:visible, input[name="session_key"]:visible'
+
     # Poll: wait for login form OR redirect to feed (cookies valid)
     for _ in range(20):
         await asyncio.sleep(1)
@@ -359,7 +362,7 @@ async def _login(page: Page) -> bool:
             logger.info("Already logged in (redirected to feed)")
             await _save_cookies(page)
             return True
-        if await page.locator('input[type="email"]:visible').count() > 0:
+        if await page.locator(login_input).count() > 0:
             break
 
     if "/feed" in page.url or "/search" in page.url:
@@ -367,7 +370,7 @@ async def _login(page: Page) -> bool:
         await _save_cookies(page)
         return True
 
-    email_input = page.locator('input[type="email"]:visible')
+    email_input = page.locator(login_input).first
     await email_input.fill(email)
     await asyncio.sleep(random.uniform(0.5, 1))
     password_input = page.locator('input[type="password"]:visible')

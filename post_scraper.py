@@ -369,7 +369,7 @@ async def _login_with_credentials(page: Page, email: str, password: str) -> bool
     except Exception:
         return False
 
-    login_input = '#username:visible, input[name="session_key"]:visible'
+    login_sel = 'input[type="email"]:visible, #username:visible, input[name="session_key"]:visible'
 
     for _ in range(20):
         await asyncio.sleep(1)
@@ -377,7 +377,7 @@ async def _login_with_credentials(page: Page, email: str, password: str) -> bool
             logger.info("Already logged in (redirected to feed)")
             await _save_cookies(page)
             return True
-        if await page.locator(login_input).count() > 0:
+        if await page.locator(login_sel).count() > 0:
             break
 
     if "/feed" in page.url or "/search" in page.url:
@@ -385,7 +385,7 @@ async def _login_with_credentials(page: Page, email: str, password: str) -> bool
         await _save_cookies(page)
         return True
 
-    if await page.locator(login_input).count() == 0:
+    if await page.locator(login_sel).count() == 0:
         screenshot_path = Path(__file__).parent / "data" / "login_debug.png"
         screenshot_path.parent.mkdir(parents=True, exist_ok=True)
         await page.screenshot(path=str(screenshot_path))
@@ -396,7 +396,7 @@ async def _login_with_credentials(page: Page, email: str, password: str) -> bool
         )
         return False
 
-    email_input = page.locator(login_input).first
+    email_input = page.locator(login_sel).first
     await email_input.fill(email)
     await asyncio.sleep(random.uniform(0.5, 1))
     password_input = page.locator('input[type="password"]:visible')

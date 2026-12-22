@@ -500,17 +500,6 @@ def _is_remote_or_freelance(text: str) -> bool:
     return any(kw in t for kw in REMOTE_FREELANCE_KW)
 
 
-async def _relogin(page: Page) -> bool:
-    """Re-login when session expires mid-scrape."""
-    logger.info("Session expired — attempting re-login...")
-    try:
-        await page.context.clear_cookies()
-        return await _ensure_logged_in(page)
-    except Exception as e:
-        logger.error("Re-login failed: %s", str(e)[:60])
-        return False
-
-
 async def _search_posts(page: Page, query: str, global_query: bool = False) -> list[dict]:
     """Search LinkedIn for posts matching query and extract emails."""
     results: list[dict] = []
@@ -522,27 +511,16 @@ async def _search_posts(page: Page, query: str, global_query: bool = False) -> l
     except Exception as e:
         err = str(e)
         if "TOO_MANY_REDIRECTS" in err or "ERR_TOO_MANY" in err:
-            logger.warning("Redirect loop detected — session likely expired, re-logging in...")
-            if not await _relogin(page):
-                raise SessionExpiredError("Re-login failed after redirect loop")
-            try:
-                await page.goto(url, wait_until="domcontentloaded", timeout=60000)
-            except Exception:
-                return results
-        else:
-            logger.warning("Failed to load search for %r: %s", query, err[:60])
-            return results
+            logger.warning("Session expired (redirect loop). Stopping scrape — no re-login to avoid account block.")
+            raise SessionExpiredError("Session expired (redirect loop)")
+        logger.warning("Failed to load search for %r: %s", query, err[:60])
+        return results
 
     await asyncio.sleep(random.uniform(3, 5))
 
     if "login" in page.url or "authwall" in page.url:
-        if not await _relogin(page):
-            raise SessionExpiredError("Re-login failed after redirect to login page")
-        try:
-            await page.goto(url, wait_until="domcontentloaded", timeout=60000)
-        except Exception:
-            return results
-        await asyncio.sleep(random.uniform(3, 5))
+        logger.warning("Session expired (redirected to login). Stopping scrape — no re-login to avoid account block.")
+        raise SessionExpiredError("Session expired (redirected to login)")
 
     for _ in range(4):
         await page.evaluate("window.scrollBy(0, 800)")
@@ -621,11 +599,8 @@ async def scrape_linkedin_posts() -> list[dict]:
                 else:
                     consecutive_failures += 1
                     if consecutive_failures >= 10:
-                        logger.warning("10 consecutive empty searches — session may be dead, attempting re-login...")
-                        if not await _relogin(page):
-                            logger.error("Re-login failed after 10 consecutive failures. Stopping.")
-                            break
-                        consecutive_failures = 0
+                        logger.warning("10 consecutive empty searches — session likely dead. Stopping scrape.")
+                        break
                 await asyncio.sleep(random.uniform(5, 10))
 
             await _save_cookies(page)

@@ -4,8 +4,9 @@ LinkedIn Post Pipeline — Scrape posts with emails → Send via API
 Finds LinkedIn posts where people share hiring needs and include their email.
 Extracts emails directly from posts. No job board scraping or contact guessing.
 
-Priority: AI/GenAI(P1) > Python/Backend(P2) > Software(P3)
-No data engineer. Template round-robin per tier.
+All roles equal priority. Remote/freelance/WFH only.
+Roles: AI/ML, Data Science, Data Engineering, Python, Node.js, Frontend,
+       QA/Testing, DevOps, Full Stack, Software Engineering.
 Runs at 5 AM, scrapes previous day's posts.
 Tue-Sat = new emails. Sun/Mon = follow-ups (previous day was weekend).
 
@@ -46,13 +47,9 @@ logger = logging.getLogger("pipeline")
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
-# ── Template round-robin per priority tier ───────────────────────────────
+# ── Template round-robin ──────────────────────────────────────────────
 
-TIER_TEMPLATES = {
-    1: ["highlights", "professional", "key_highlights", "linkedin_inquiry", "direct"],
-    2: ["highlights", "key_highlights", "professional", "formal", "role_fit"],
-    3: ["professional", "key_highlights", "formal", "direct", "role_fit"],
-}
+TEMPLATES = ["highlights", "professional", "key_highlights", "linkedin_inquiry", "direct"]
 
 ROLE_TITLES = {
     "ai_ml_engineer": "AI/ML Engineer",
@@ -104,16 +101,15 @@ FOLLOWUP_MESSAGES = [
     },
 ]
 
-_template_counters = {1: 0, 2: 0, 3: 0}
+_template_counter = 0
 _followup_counter = 0
 
 
-def _next_template(priority: int) -> str:
-    global _template_counters
-    templates = TIER_TEMPLATES.get(priority, TIER_TEMPLATES[3])
-    idx = _template_counters.get(priority, 0) % len(templates)
-    _template_counters[priority] = idx + 1
-    return templates[idx]
+def _next_template() -> str:
+    global _template_counter
+    idx = _template_counter % len(TEMPLATES)
+    _template_counter += 1
+    return TEMPLATES[idx]
 
 
 def _next_followup_message(role_key: str, hr_name: str, company: str) -> dict:
@@ -215,7 +211,7 @@ async def run_pipeline(dry_run: bool = False, scrape_only: bool = False):
     logger.info("LinkedIn Post Pipeline — %s",
                 datetime.now(IST).strftime("%Y-%m-%d %H:%M IST"))
     logger.info("Mode: %s | Dry run: %s", MODE.upper(), dry_run)
-    logger.info("Priority: AI/GenAI(1) > Python/Backend(2) > Software(3)")
+    logger.info("Remote/Freelance/WFH only — all roles equal priority")
     logger.info("=" * 60)
 
     # Step 1: Scrape LinkedIn posts for emails
@@ -233,22 +229,22 @@ async def run_pipeline(dry_run: bool = False, scrape_only: bool = False):
     logger.info("Found: %d emails | Already sent: %d | New: %d",
                 len(posts), len(posts) - len(new_posts), len(new_posts))
 
-    p1 = sum(1 for p in new_posts if p.get("priority") == 1)
-    p2 = sum(1 for p in new_posts if p.get("priority") == 2)
-    p3 = sum(1 for p in new_posts if p.get("priority") == 3)
-    logger.info("  P1 (AI/GenAI): %d | P2 (Python/Backend): %d | P3 (Software): %d",
-                p1, p2, p3)
+    by_role: dict[str, int] = {}
+    for p in new_posts:
+        rk = p.get("role_key", "unknown")
+        by_role[rk] = by_role.get(rk, 0) + 1
+    logger.info("  By role: %s", " | ".join(f"{k}: {v}" for k, v in by_role.items()))
 
     # Print found emails
-    logger.info("\n  %-3s  %-2s  %-30s  %-25s  %-12s  %s",
-                "#", "P", "Email", "Company", "Role", "Source")
-    logger.info("  %s", "-" * 110)
-    for i, p in enumerate(new_posts[:40], 1):
-        logger.info("  %-3d  P%d  %-30s  %-25s  %-12s  %s",
-                    i, p.get("priority", 0),
+    logger.info("\n  %-3s  %-30s  %-25s  %-18s  %s",
+                "#", "Email", "Company", "Role", "Source")
+    logger.info("  %s", "-" * 100)
+    for i, p in enumerate(new_posts[:50], 1):
+        logger.info("  %-3d  %-30s  %-25s  %-18s  %s",
+                    i,
                     p["email"][:29],
                     (p.get("company") or "?")[:24],
-                    p.get("role_key", "")[:11],
+                    p.get("role_key", "")[:17],
                     p.get("source", "")[:15])
 
     if scrape_only:
@@ -271,17 +267,16 @@ async def run_pipeline(dry_run: bool = False, scrape_only: bool = False):
             company = post.get("company", "")
             hr_name = post.get("poster_name", "")
             role_key = post.get("role_key", "ai_ml_engineer")
-            priority = post.get("priority", 3)
-            template = _next_template(priority)
+            template = _next_template()
 
-            logger.info("  P%d [%s/%s] → %s (%s)",
-                        priority, role_key, template, email, company or "?")
+            logger.info("  [%s/%s] → %s (%s)",
+                        role_key, template, email, company or "?")
 
             if dry_run:
                 logger.info("    [DRY RUN] Would send")
                 batch_records.append(dict(
                     email=email, company=company, hr_name=hr_name,
-                    role_key=role_key, job_title=f"P{priority} post",
+                    role_key=role_key, job_title=ROLE_TITLES.get(role_key, "Software Engineer"),
                     job_url=post.get("post_url", ""), status="dry_run",
                 ))
                 sent_count += 1
@@ -295,7 +290,7 @@ async def run_pipeline(dry_run: bool = False, scrape_only: bool = False):
             status = "sent" if result.get("status") in ("queued", "sent") else "failed"
             batch_records.append(dict(
                 email=email, company=company, hr_name=hr_name,
-                role_key=role_key, job_title=f"P{priority} post",
+                role_key=role_key, job_title=ROLE_TITLES.get(role_key, "Software Engineer"),
                 job_url=post.get("post_url", ""), status=status,
             ))
             if status == "sent":

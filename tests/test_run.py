@@ -9,34 +9,35 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from run import (
     _next_template, _next_followup_message, _is_followup_day,
-    _template_counters, TIER_TEMPLATES, FOLLOWUP_MESSAGES,
+    TEMPLATES, FOLLOWUP_MESSAGES,
     ROLE_TITLES,
 )
 
 
 class TestTemplateRotation:
     def setup_method(self):
-        _template_counters[1] = 0
-        _template_counters[2] = 0
-        _template_counters[3] = 0
+        import run
+        run._template_counter = 0
 
-    def test_p1_cycles_through_all_templates(self):
-        templates = [_next_template(1) for _ in range(10)]
-        expected = TIER_TEMPLATES[1]
-        assert templates[:5] == expected
-        assert templates[5:10] == expected
+    def test_cycles_through_all_templates(self):
+        templates = [_next_template() for _ in range(10)]
+        assert templates[:5] == TEMPLATES
+        assert templates[5:10] == TEMPLATES
 
-    def test_p2_cycles_through_all_templates(self):
-        templates = [_next_template(2) for _ in range(5)]
-        assert templates == TIER_TEMPLATES[2]
+    def test_wraps_around(self):
+        first_cycle = [_next_template() for _ in range(5)]
+        second_cycle = [_next_template() for _ in range(5)]
+        assert first_cycle == second_cycle
 
-    def test_p3_cycles_through_all_templates(self):
-        templates = [_next_template(3) for _ in range(5)]
-        assert templates == TIER_TEMPLATES[3]
+    def test_all_templates_are_valid_strings(self):
+        for t in TEMPLATES:
+            assert isinstance(t, str) and len(t) > 0
 
-    def test_unknown_priority_uses_p3(self):
-        t = _next_template(99)
-        assert t in TIER_TEMPLATES[3]
+    def test_has_five_templates(self):
+        assert len(TEMPLATES) == 5
+
+    def test_no_duplicate_templates(self):
+        assert len(set(TEMPLATES)) == len(TEMPLATES)
 
 
 class TestFollowupMessages:
@@ -89,31 +90,14 @@ class TestFollowupDayDetection:
             assert not _is_followup_day()
 
 
-class TestTemplateRotationWrapAround:
-    def setup_method(self):
-        _template_counters[1] = 0
-        _template_counters[2] = 0
-        _template_counters[3] = 0
+class TestTemplateList:
+    def test_has_expected_templates(self):
+        expected = {"highlights", "professional", "key_highlights", "linkedin_inquiry", "direct"}
+        assert set(TEMPLATES) == expected
 
-    def test_wraps_around_after_full_cycle(self):
-        count = len(TIER_TEMPLATES[1])
-        first_cycle = [_next_template(1) for _ in range(count)]
-        second_cycle = [_next_template(1) for _ in range(count)]
-        assert first_cycle == second_cycle
-
-    def test_each_tier_has_five_templates(self):
-        for tier in [1, 2, 3]:
-            assert len(TIER_TEMPLATES[tier]) == 5
-
-    def test_no_duplicate_templates_in_tier(self):
-        for tier in [1, 2, 3]:
-            assert len(set(TIER_TEMPLATES[tier])) == len(TIER_TEMPLATES[tier])
-
-    def test_all_templates_are_valid_strings(self):
-        for tier in [1, 2, 3]:
-            for t in TIER_TEMPLATES[tier]:
-                assert isinstance(t, str)
-                assert len(t) > 0
+    def test_templates_are_ordered(self):
+        assert TEMPLATES[0] == "highlights"
+        assert TEMPLATES[-1] == "direct"
 
 
 class TestRoleTitles:

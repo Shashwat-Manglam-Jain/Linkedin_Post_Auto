@@ -33,46 +33,83 @@ SKIP_EMAIL_PREFIXES = {
     "mailer-daemon", "donotreply", "bounces", "devnull",
 }
 
-INDIA_QUERIES = [
-    # P1: AI/GenAI — recruiter phrases that include emails
-    "hiring AI engineer drop your resume India",
-    "hiring GenAI engineer send resume email India",
-    "interested candidates AI ML resume mail India",
-    "hiring machine learning engineer mail resume India",
-    "hiring LLM engineer share resume email India",
-    "immediate hiring AI developer drop CV India",
-    "hiring AI engineer kindly share resume India",
-    # P2: Python/Backend
-    "hiring Python developer drop resume email India",
-    "hiring backend developer send resume mail India",
-    "interested candidates Python resume email India",
-    # P3: Software/Cloud/DevOps
-    "hiring software engineer drop resume email India",
-    "hiring developer send CV mail id India",
-    "hiring engineer forward resume email India",
-    # Remote/Contract — India (proven top performers)
-    "contract hiring engineer remote email India",
-    "remote hiring developer share resume email India",
-    "contract developer remote resume email India",
-    "walk-in hiring engineer email resume India",
+SEARCH_QUERIES = [
+    # ── AI / ML / GenAI (9) ──
+    "remote AI engineer drop resume email",
+    "remote GenAI developer share resume",
+    "remote ML engineer send CV email",
+    "remote LLM engineer hiring email",
+    "AI developer remote contract resume",
+    "machine learning remote hiring email",
+    "GenAI remote freelance resume",
+    "deep learning remote engineer email",
+    "NLP engineer remote hiring email",
+    # ── Data Scientist (6) ──
+    "remote data scientist drop resume",
+    "data scientist work from home email",
+    "remote data scientist send CV",
+    "data scientist freelance email resume",
+    "remote data analyst hiring email",
+    "data science remote share resume",
+    # ── Data Engineer (6) ──
+    "remote data engineer drop resume",
+    "data engineer work from home email",
+    "remote data engineer send CV",
+    "data engineer freelance email resume",
+    "remote ETL developer hiring email",
+    "data pipeline remote engineer email",
+    # ── Python / Django / FastAPI (8) ──
+    "remote Python developer drop resume",
+    "remote Django developer share resume",
+    "remote FastAPI developer send CV",
+    "Python developer freelance remote email",
+    "remote Python backend hiring email",
+    "Django developer work from home email",
+    "FastAPI remote hiring email resume",
+    "Python developer interested candidates email",
+    # ── Backend / Node.js (7) ──
+    "remote backend developer drop resume",
+    "remote Node.js developer share resume",
+    "NodeJS developer remote hiring email",
+    "backend developer work from home email",
+    "Node.js freelance contract resume email",
+    "remote backend engineer send CV",
+    "Express.js remote developer email",
+    # ── Frontend (7) ──
+    "remote frontend developer drop resume",
+    "remote React developer share resume",
+    "frontend developer work from home email",
+    "remote Angular developer send CV",
+    "frontend freelance contract resume email",
+    "remote UI developer hiring email",
+    "Vue developer remote hiring email",
+    # ── Tester / QA (6) ──
+    "remote QA engineer drop resume email",
+    "remote tester hiring share resume",
+    "QA engineer work from home email",
+    "remote software tester send CV",
+    "QA tester freelance contract email",
+    "automation tester remote hiring email",
+    # ── DevOps / Cloud (6) ──
+    "remote DevOps engineer drop resume",
+    "remote cloud engineer share resume email",
+    "DevOps work from home email resume",
+    "remote SRE engineer send CV email",
+    "DevOps freelance contract resume email",
+    "Kubernetes remote engineer hiring",
+    # ── Full Stack / Software (6) ──
+    "remote software engineer drop resume",
+    "remote full stack developer resume email",
+    "software developer work from home email",
+    "remote fullstack developer send CV",
+    "software engineer freelance contract email",
+    "remote developer hiring mail resume",
+    # ── Broad catch-all (4) ──
+    "remote developer drop your resume email",
+    "remote engineer hiring share resume",
+    "worldwide remote developer resume email",
+    "contract remote developer kindly share",
 ]
-
-GLOBAL_QUERIES = [
-    # Proven top performers
-    "contract remote AI developer email resume",
-    "worldwide remote engineer hiring email",
-    "remote GenAI LLM engineer hiring email resume",
-    "remote backend developer hiring email resume",
-    # Recruiter action phrases — global
-    "contract remote developer drop resume email",
-    "remote engineer send your resume email",
-    "remote developer reach out email resume",
-    "worldwide hiring developer send resume email",
-    "remote AI engineer contract email resume",
-    "remote Python developer send CV email",
-]
-
-SEARCH_QUERIES = INDIA_QUERIES + GLOBAL_QUERIES
 
 REMOTE_FREELANCE_KW = [
     "remote", "freelance", "freelancer", "contract", "contractor",
@@ -114,10 +151,9 @@ def _classify_post(text: str) -> tuple[int, str]:
     t = text.lower()
 
     exclude_kw = [
-        "data engineer", "etl developer", "data pipeline developer",
-        "frontend developer", "react developer", "angular developer",
         "ios developer", "android developer", "mobile developer",
         "seo specialist", "marketing manager", "sales executive",
+        "content writer", "graphic designer",
     ]
     ai_kw = [
         "ai engineer", "ai/ml", "genai", "gen ai", "generative ai",
@@ -126,19 +162,43 @@ def _classify_post(text: str) -> tuple[int, str]:
         "mlops", "langchain", "pytorch", "tensorflow", "rag",
         "agentic ai", "transformer", "huggingface",
     ]
+    data_sci_kw = [
+        "data scientist", "data science", "data analytics",
+        "data analyst",
+    ]
+    data_eng_kw = [
+        "data engineer", "etl developer", "data pipeline",
+        "data warehouse", "airflow", "spark engineer",
+    ]
     py_kw = [
-        "python developer", "python engineer", "backend developer",
-        "backend engineer", "django", "fastapi", "flask",
-        "python backend", "api developer",
+        "python developer", "python engineer",
+        "django", "fastapi", "flask", "python backend",
+    ]
+    backend_kw = [
+        "backend developer", "backend engineer", "api developer",
+        "node.js developer", "nodejs developer", "node developer",
+        "express.js", "nestjs",
+    ]
+    frontend_kw = [
+        "frontend developer", "frontend engineer", "front end developer",
+        "react developer", "angular developer", "vue developer",
+        "ui developer", "next.js developer", "nextjs developer",
+    ]
+    tester_kw = [
+        "qa engineer", "qa tester", "test engineer", "sdet",
+        "automation tester", "software tester", "quality assurance",
+        "selenium", "testing engineer",
     ]
     cloud_kw = [
         "cloud engineer", "devops engineer", "devops", "sre",
         "platform engineer", "infrastructure engineer",
-        "site reliability",
+        "site reliability", "kubernetes engineer", "docker engineer",
+    ]
+    fullstack_kw = [
+        "full stack", "fullstack", "full-stack",
     ]
     sw_kw = [
-        "software engineer", "software developer", "full stack",
-        "fullstack",
+        "software engineer", "software developer",
     ]
 
     for kw in exclude_kw:
@@ -147,15 +207,33 @@ def _classify_post(text: str) -> tuple[int, str]:
     for kw in ai_kw:
         if kw in t:
             return 1, "ai_ml_engineer"
+    for kw in data_sci_kw:
+        if kw in t:
+            return 1, "ai_ml_engineer"
+    for kw in data_eng_kw:
+        if kw in t:
+            return 1, "python_developer"
     for kw in py_kw:
         if kw in t:
-            return 2, "python_developer"
+            return 1, "python_developer"
+    for kw in backend_kw:
+        if kw in t:
+            return 1, "software_engineer"
+    for kw in frontend_kw:
+        if kw in t:
+            return 1, "software_engineer"
+    for kw in tester_kw:
+        if kw in t:
+            return 1, "software_engineer"
     for kw in cloud_kw:
         if kw in t:
-            return 3, "cloud_devops_engineer"
+            return 1, "cloud_devops_engineer"
+    for kw in fullstack_kw:
+        if kw in t:
+            return 1, "software_engineer"
     for kw in sw_kw:
         if kw in t:
-            return 3, "software_engineer"
+            return 1, "software_engineer"
     return 0, ""
 
 
@@ -368,12 +446,9 @@ async def scrape_linkedin_posts() -> list[dict]:
                 logger.error("Could not log into LinkedIn. Aborting scrape.")
                 return []
 
-            global_start = len(INDIA_QUERIES)
             for i, query in enumerate(SEARCH_QUERIES):
-                is_global = i >= global_start
-                label = "GLOBAL" if is_global else "INDIA"
-                logger.info("[%d/%d] [%s] Searching: %s", i + 1, len(SEARCH_QUERIES), label, query[:50])
-                results = await _search_posts(page, query, global_query=is_global)
+                logger.info("[%d/%d] Searching: %s", i + 1, len(SEARCH_QUERIES), query[:50])
+                results = await _search_posts(page, query, global_query=True)
                 all_results.extend(results)
                 if results:
                     logger.info("  Found %d emails in this search", len(results))

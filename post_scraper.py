@@ -350,8 +350,8 @@ async def _login(page: Page) -> bool:
         return False
 
     logger.info("Logging into LinkedIn as %s...", email)
-    await page.goto("https://www.linkedin.com/login", wait_until="domcontentloaded", timeout=60000)
-    await asyncio.sleep(random.uniform(2, 4))
+    await page.goto("https://www.linkedin.com/login", wait_until="networkidle", timeout=60000)
+    await asyncio.sleep(random.uniform(3, 5))
 
     if "/feed" in page.url or "/search" in page.url:
         logger.info("Already logged in (redirected to feed)")
@@ -359,7 +359,15 @@ async def _login(page: Page) -> bool:
         return True
 
     email_input = page.locator('input[type="email"]:visible')
-    await email_input.fill(email)
+    try:
+        await email_input.fill(email, timeout=10000)
+    except Exception:
+        await asyncio.sleep(2)
+        if "/feed" in page.url or "/search" in page.url:
+            logger.info("Already logged in (redirected during login)")
+            await _save_cookies(page)
+            return True
+        raise
     await asyncio.sleep(random.uniform(0.5, 1))
     password_input = page.locator('input[type="password"]:visible')
     await password_input.fill(password)
@@ -393,8 +401,8 @@ async def _ensure_logged_in(page: Page) -> bool:
     has_cookies = await _load_cookies(page.context)
 
     if has_cookies:
-        await page.goto("https://www.linkedin.com/feed/", wait_until="domcontentloaded", timeout=60000)
-        await asyncio.sleep(random.uniform(2, 3))
+        await page.goto("https://www.linkedin.com/feed/", wait_until="networkidle", timeout=60000)
+        await asyncio.sleep(random.uniform(3, 5))
         if "/feed" in page.url:
             logger.info("Already logged in via saved cookies")
             return True

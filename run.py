@@ -142,20 +142,23 @@ async def send_via_api(client: httpx.AsyncClient, to_email: str,
                        role_key: str = "ai_ml_engineer",
                        template_style: str = "highlights",
                        custom_subject: str = "",
-                       custom_body: str = "") -> dict:
+                       custom_body: str = "",
+                       attach_resume: bool = True) -> dict:
     try:
         payload = {
             "to_email": to_email,
             "hr_name": hr_name or "",
             "company_name": company_name or "",
-            "role_key": role_key,
-            "template_style": template_style,
             "experience_years": "1",
         }
-        if custom_subject:
+        if custom_subject and custom_body:
             payload["custom_subject"] = custom_subject
-        if custom_body:
             payload["custom_body"] = custom_body
+            if attach_resume:
+                payload["role_key"] = role_key
+        else:
+            payload["role_key"] = role_key
+            payload["template_style"] = template_style
         resp = await client.post(f"{EMAIL_API_URL}/send-direct", data=payload)
         result = resp.json()
         label = custom_subject[:40] if custom_subject else f"{role_key}/{template_style}"
@@ -197,8 +200,9 @@ async def run_followup(dry_run: bool = False):
 
             result = await send_via_api(
                 client, to_email=email, hr_name=hr_name, company_name=company,
-                role_key=role_key, template_style="direct",
+                role_key=role_key,
                 custom_subject=msg["subject"], custom_body=msg["body"],
+                attach_resume=False,
             )
 
             if result.get("status") in ("queued", "sent"):

@@ -204,10 +204,35 @@ class TestExperienceYears:
 
         asyncio.get_event_loop().run_until_complete(
             send_via_api(mock_client, "test@test.com",
-                         custom_subject="Follow up", custom_body="Hi there")
+                         custom_subject="Follow up", custom_body="Hi there",
+                         attach_resume=False)
         )
 
         call_kwargs = mock_client.post.call_args
         payload = call_kwargs.kwargs.get("data") or call_kwargs[1].get("data")
         assert payload["custom_subject"] == "Follow up"
         assert payload["custom_body"] == "Hi there"
+        assert "template_style" not in payload, "follow-up must not send template_style"
+        assert "role_key" not in payload, "follow-up without resume must not send role_key"
+
+    def test_api_new_email_has_template_and_role(self):
+        import asyncio
+        from unittest.mock import AsyncMock
+        from run import send_via_api
+
+        mock_client = AsyncMock()
+        mock_response = AsyncMock()
+        mock_response.json.return_value = {"status": "sent"}
+        mock_client.post.return_value = mock_response
+
+        asyncio.get_event_loop().run_until_complete(
+            send_via_api(mock_client, "test@test.com",
+                         role_key="python_developer", template_style="highlights")
+        )
+
+        call_kwargs = mock_client.post.call_args
+        payload = call_kwargs.kwargs.get("data") or call_kwargs[1].get("data")
+        assert payload["role_key"] == "python_developer"
+        assert payload["template_style"] == "highlights"
+        assert "custom_subject" not in payload
+        assert "custom_body" not in payload

@@ -181,18 +181,25 @@ REMOTE_FREELANCE_KW = [
     "distributed", "location independent", "hybrid remote",
 ]
 
+_REMOTE_RE = re.compile(
+    "|".join(re.escape(kw) for kw in REMOTE_FREELANCE_KW),
+    re.IGNORECASE,
+)
+
 COOKIE_PATH = Path(__file__).parent / "data" / "linkedin_cookies.json"
+
+
+_FILE_EXT_RE = re.compile(r'\.(png|jpg|gif|svg|css|js)\b', re.IGNORECASE)
 
 
 def _is_valid_email(email: str) -> bool:
     lower = email.lower()
-    local = lower.split("@")[0]
-    domain = lower.split("@")[-1]
+    local, _, domain = lower.partition("@")
     if domain in SKIP_EMAIL_DOMAINS:
         return False
-    if any(local.startswith(p) for p in SKIP_EMAIL_PREFIXES):
+    if local in SKIP_EMAIL_PREFIXES or any(local.startswith(p + ".") or local.startswith(p + "+") for p in SKIP_EMAIL_PREFIXES):
         return False
-    if any(ext in lower for ext in [".png", ".jpg", ".gif", ".svg", ".css", ".js"]):
+    if _FILE_EXT_RE.search(lower):
         return False
     if len(local) < 3 or len(domain) < 4:
         return False
@@ -211,94 +218,93 @@ def _extract_emails_from_text(text: str) -> list[str]:
     return valid
 
 
-def _classify_post(text: str) -> tuple[int, str]:
-    """Classify post by role. Returns (priority, role_key).
-    Priority 1-9 for India (1=highest). Global queries override to 1."""
-    t = text.lower()
-
-    exclude_kw = [
+_EXCLUDE_RE = re.compile(
+    "|".join(re.escape(kw) for kw in [
         "ios developer", "android developer",
         "seo specialist", "marketing manager", "sales executive",
         "content writer", "graphic designer",
-    ]
+    ])
+)
 
-    # Priority order checked top-to-bottom (P1 first → P4 last)
-    role_groups = [
-        # P1: AI/GenAI/ML + Data Science/Analytics
-        (1, "ai_ml_engineer", [
-            "ai engineer", "ai/ml", "genai", "gen ai", "generative ai",
-            "ml engineer", "machine learning", "llm", "deep learning",
-            "nlp", "computer vision", "ai developer", "prompt engineer",
-            "mlops", "langchain", "pytorch", "tensorflow", "rag",
-            "agentic ai", "transformer", "huggingface",
-            "data scientist", "data science", "data analytics",
-            "data analyst",
-        ]),
-        # P2: Python / Django / FastAPI
-        (2, "python_developer", [
-            "python developer", "python engineer",
-            "python backend",
-            "django", "fastapi", "flask",
-        ]),
-        # P3: DevOps / Cloud / SRE
-        (3, "cloud_devops_engineer", [
-            "cloud engineer", "devops engineer", "devops", "sre",
-            "platform engineer", "infrastructure engineer",
-            "site reliability", "kubernetes engineer", "docker engineer",
-        ]),
-        # P4: Full Stack (React/Node.js + Python/Django/FastAPI)
-        (4, "full_stack_developer", [
-            "full stack", "fullstack", "full-stack",
-            "node.js developer", "nodejs developer", "node developer",
-            "express.js", "nestjs",
-            "mern", "mean stack",
-        ]),
-        # P4b: Backend Developer
-        (4, "backend_engineer", [
-            "backend developer", "backend engineer",
-        ]),
-        # P5: Data Engineering / ETL
-        (5, "data_engineer", [
-            "data engineer", "etl developer", "data pipeline",
-            "data warehouse", "airflow", "spark engineer",
-        ]),
-        # P6: Tester / QA
-        (6, "software_tester_qa", [
-            "qa engineer", "qa tester", "test engineer", "sdet",
-            "automation tester", "software tester", "quality assurance",
-            "selenium", "playwright", "testing engineer",
-        ]),
-        # P7: App Dev (React Native)
-        (7, "react_native_developer", [
-            "react native", "react-native",
-            "app developer", "app development",
-        ]),
-        # P8: Frontend
-        (8, "frontend_developer", [
-            "frontend developer", "frontend engineer", "front end developer",
-            "react developer", "angular developer", "vue developer",
-            "ui developer", "next.js developer", "nextjs developer",
-            "html developer", "css developer", "ui/ux developer",
-        ]),
-    ]
+_ROLE_GROUPS: list[tuple[int, str, list[str]]] = [
+    (1, "ai_ml_engineer", [
+        "ai engineer", "ai/ml", "genai", "gen ai", "generative ai",
+        "ml engineer", "machine learning", "llm", "deep learning",
+        "nlp", "computer vision", "ai developer", "prompt engineer",
+        "mlops", "langchain", "pytorch", "tensorflow", "rag",
+        "agentic ai", "transformer", "huggingface",
+        "data scientist", "data science", "data analytics",
+        "data analyst",
+    ]),
+    (2, "python_developer", [
+        "python developer", "python engineer",
+        "python backend",
+        "django", "fastapi", "flask",
+    ]),
+    (3, "cloud_devops_engineer", [
+        "cloud engineer", "devops engineer", "devops", "sre",
+        "platform engineer", "infrastructure engineer",
+        "site reliability", "kubernetes engineer", "docker engineer",
+    ]),
+    (4, "full_stack_developer", [
+        "full stack", "fullstack", "full-stack",
+        "node.js developer", "nodejs developer", "node developer",
+        "express.js", "nestjs",
+        "mern", "mean stack",
+    ]),
+    (4, "backend_engineer", [
+        "backend developer", "backend engineer",
+    ]),
+    (5, "data_engineer", [
+        "data engineer", "etl developer", "data pipeline",
+        "data warehouse", "airflow", "spark engineer",
+    ]),
+    (6, "software_tester_qa", [
+        "qa engineer", "qa tester", "test engineer", "sdet",
+        "automation tester", "software tester", "quality assurance",
+        "selenium", "playwright", "testing engineer",
+    ]),
+    (7, "react_native_developer", [
+        "react native", "react-native",
+        "app developer", "app development",
+    ]),
+    (8, "frontend_developer", [
+        "frontend developer", "frontend engineer", "front end developer",
+        "react developer", "angular developer", "vue developer",
+        "ui developer", "next.js developer", "nextjs developer",
+        "html developer", "css developer", "ui/ux developer",
+    ]),
+]
 
-    for kw in exclude_kw:
-        if kw in t:
-            return 0, ""
+def _build_group_regex(keywords: list[str]) -> re.Pattern:
+    parts = []
+    for kw in keywords:
+        if len(kw) <= 4:
+            parts.append(r'\b' + re.escape(kw) + r'\b')
+        else:
+            parts.append(re.escape(kw))
+    return re.compile("|".join(parts))
 
-    for priority, role_key, keywords in role_groups:
-        for kw in keywords:
-            if len(kw) <= 4:
-                if re.search(r'\b' + re.escape(kw) + r'\b', t):
-                    return priority, role_key
-            elif kw in t:
-                return priority, role_key
+_ROLE_PATTERNS: list[tuple[int, str, re.Pattern]] = [
+    (pri, rk, _build_group_regex(kws)) for pri, rk, kws in _ROLE_GROUPS
+]
 
-    # Catch-all for generic software roles
-    for kw in ["software engineer", "software developer", "api developer"]:
-        if kw in t:
-            return 5, "software_engineer"
+_CATCHALL_RE = re.compile(
+    "|".join(re.escape(kw) for kw in [
+        "software engineer", "software developer", "api developer",
+    ])
+)
 
+
+def _classify_post(text: str) -> tuple[int, str]:
+    t = text.lower()
+    if _EXCLUDE_RE.search(t):
+        return 0, ""
+    for priority, role_key, pattern in _ROLE_PATTERNS:
+        if pattern.search(t):
+            return priority, role_key
+    if _CATCHALL_RE.search(t):
+        return 5, "software_engineer"
     return 0, ""
 
 
@@ -496,8 +502,7 @@ def _split_posts(main_text: str) -> list[str]:
 
 
 def _is_remote_or_freelance(text: str) -> bool:
-    t = text.lower()
-    return any(kw in t for kw in REMOTE_FREELANCE_KW)
+    return bool(_REMOTE_RE.search(text))
 
 
 async def _search_posts(page: Page, query: str, global_query: bool = False) -> list[dict]:

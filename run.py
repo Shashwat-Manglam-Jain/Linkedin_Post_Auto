@@ -211,7 +211,7 @@ async def run_pipeline(dry_run: bool = False, scrape_only: bool = False):
     logger.info("LinkedIn Post Pipeline — %s",
                 datetime.now(IST).strftime("%Y-%m-%d %H:%M IST"))
     logger.info("Mode: %s | Dry run: %s", MODE.upper(), dry_run)
-    logger.info("Remote/Freelance/WFH only — all roles equal priority")
+    logger.info("India (P1-P9 priority) + Global/Remote (all P1)")
     logger.info("=" * 60)
 
     # Step 1: Scrape LinkedIn posts for emails
@@ -235,17 +235,17 @@ async def run_pipeline(dry_run: bool = False, scrape_only: bool = False):
         by_role[rk] = by_role.get(rk, 0) + 1
     logger.info("  By role: %s", " | ".join(f"{k}: {v}" for k, v in by_role.items()))
 
-    # Print found emails
-    logger.info("\n  %-3s  %-30s  %-25s  %-18s  %s",
-                "#", "Email", "Company", "Role", "Source")
-    logger.info("  %s", "-" * 100)
+    new_posts.sort(key=lambda x: x.get("priority", 9))
+
+    logger.info("\n  %-3s  %-2s  %-30s  %-25s  %-18s",
+                "#", "P", "Email", "Company", "Role")
+    logger.info("  %s", "-" * 85)
     for i, p in enumerate(new_posts[:50], 1):
-        logger.info("  %-3d  %-30s  %-25s  %-18s  %s",
-                    i,
+        logger.info("  %-3d  P%d  %-30s  %-25s  %-18s",
+                    i, p.get("priority", 9),
                     p["email"][:29],
                     (p.get("company") or "?")[:24],
-                    p.get("role_key", "")[:17],
-                    p.get("source", "")[:15])
+                    p.get("role_key", "")[:17])
 
     if scrape_only:
         logger.info("\n[Scrape-only] Done. %d new emails found.", len(new_posts))
@@ -267,10 +267,11 @@ async def run_pipeline(dry_run: bool = False, scrape_only: bool = False):
             company = post.get("company", "")
             hr_name = post.get("poster_name", "")
             role_key = post.get("role_key", "ai_ml_engineer")
+            priority = post.get("priority", 9)
             template = _next_template()
 
-            logger.info("  [%s/%s] → %s (%s)",
-                        role_key, template, email, company or "?")
+            logger.info("  P%d [%s/%s] → %s (%s)",
+                        priority, role_key, template, email, company or "?")
 
             if dry_run:
                 logger.info("    [DRY RUN] Would send")

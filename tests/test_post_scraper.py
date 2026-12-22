@@ -13,6 +13,8 @@ from post_scraper import (
     _extract_company_from_text,
     _split_posts,
     _is_remote_or_freelance,
+    INDIA_QUERIES,
+    GLOBAL_QUERIES,
     SEARCH_QUERIES,
 )
 
@@ -99,75 +101,81 @@ class TestClassification:
         assert priority == 1
         assert role == "ai_ml_engineer"
 
-    def test_python_developer(self):
-        text = "Hiring Python Developer with Django experience for backend APIs."
+    def test_python_developer_p3(self):
+        text = "Hiring Python Developer for backend APIs."
         priority, role = _classify_post(text)
-        assert priority == 1
+        assert priority == 3
         assert role == "python_developer"
 
-    def test_fastapi(self):
+    def test_fastapi_p5(self):
         text = "Need a developer with FastAPI and PostgreSQL experience."
         priority, role = _classify_post(text)
-        assert priority == 1
-        assert role == "python_developer"
+        assert priority == 5
+        assert role == "software_engineer"
 
-    def test_backend_developer(self):
+    def test_backend_developer_p5(self):
         text = "Backend Developer needed for microservices architecture."
         priority, role = _classify_post(text)
-        assert priority == 1
+        assert priority == 5
         assert role == "software_engineer"
 
-    def test_software_engineer(self):
+    def test_software_engineer_p5(self):
         text = "Hiring Software Engineer for our product team."
         priority, role = _classify_post(text)
-        assert priority == 1
+        assert priority == 5
         assert role == "software_engineer"
 
-    def test_devops(self):
+    def test_devops_p4(self):
         text = "Looking for DevOps Engineer to manage our cloud infrastructure."
         priority, role = _classify_post(text)
-        assert priority == 1
+        assert priority == 4
         assert role == "cloud_devops_engineer"
 
-    def test_cloud_engineer(self):
+    def test_cloud_engineer_p4(self):
         text = "Cloud Engineer needed for AWS infrastructure migration."
         priority, role = _classify_post(text)
-        assert priority == 1
+        assert priority == 4
         assert role == "cloud_devops_engineer"
 
-    def test_data_engineer_included(self):
+    def test_data_engineer_p6(self):
         text = "Hiring Data Engineer with Airflow and Spark experience."
         priority, role = _classify_post(text)
-        assert priority == 1
+        assert priority == 6
         assert role == "python_developer"
 
-    def test_data_scientist_included(self):
+    def test_data_scientist_p2(self):
         text = "Remote Data Scientist for ML analytics team."
         priority, role = _classify_post(text)
-        assert priority == 1
+        assert priority == 2
         assert role == "ai_ml_engineer"
 
-    def test_frontend_included(self):
-        text = "Frontend Developer with React needed immediately."
+    def test_frontend_p9(self):
+        text = "Frontend Developer needed immediately."
         priority, role = _classify_post(text)
-        assert priority == 1
+        assert priority == 9
         assert role == "software_engineer"
 
-    def test_qa_tester_included(self):
+    def test_qa_tester_p7(self):
         text = "QA Engineer for automation testing team."
         priority, role = _classify_post(text)
-        assert priority == 1
+        assert priority == 7
         assert role == "software_engineer"
 
-    def test_nodejs_included(self):
+    def test_nodejs_p5(self):
         text = "Node.js Developer for backend API services."
         priority, role = _classify_post(text)
-        assert priority == 1
+        assert priority == 5
         assert role == "software_engineer"
 
-    def test_excludes_mobile(self):
-        text = "iOS Developer for our mobile app team."
+    def test_react_native_p8(self):
+        text = "React Native developer for mobile app project."
         priority, role = _classify_post(text)
+        assert priority == 8
+        assert role == "software_engineer"
+
+    def test_excludes_ios_mobile(self):
+        text = "iOS Developer for our mobile app team."
+        priority, _ = _classify_post(text)
         assert priority == 0
 
     def test_no_match(self):
@@ -334,7 +342,20 @@ class TestRemoteFreelanceFilter:
         assert _is_remote_or_freelance("REMOTE AI ENGINEER NEEDED")
 
     def test_query_count_in_range(self):
-        assert 60 <= len(SEARCH_QUERIES) <= 70, f"Expected 60-70 queries, got {len(SEARCH_QUERIES)}"
+        assert 60 <= len(SEARCH_QUERIES) <= 75, f"Expected 60-75 queries, got {len(SEARCH_QUERIES)}"
+
+    def test_india_and_global_queries_exist(self):
+        assert len(INDIA_QUERIES) > 0
+        assert len(GLOBAL_QUERIES) > 0
+        assert len(SEARCH_QUERIES) == len(INDIA_QUERIES) + len(GLOBAL_QUERIES)
+
+    def test_india_queries_have_india(self):
+        for q in INDIA_QUERIES:
+            assert "india" in q.lower(), f"India query missing India: {q}"
+
+    def test_global_queries_no_india(self):
+        for q in GLOBAL_QUERIES:
+            assert "india" not in q.lower(), f"Global query has India: {q}"
 
     def test_all_queries_are_strings(self):
         for q in SEARCH_QUERIES:
@@ -444,39 +465,39 @@ class TestClassificationEdgeCases:
         assert priority == 1
         assert role == "ai_ml_engineer"
 
-    def test_flask(self):
+    def test_flask_p5(self):
         priority, role = _classify_post("Flask developer needed for REST API project")
-        assert priority == 1
-        assert role == "python_developer"
-
-    def test_api_developer(self):
-        priority, role = _classify_post("API developer needed for backend services")
-        assert priority == 1
+        assert priority == 5
         assert role == "software_engineer"
 
-    def test_sre(self):
+    def test_api_developer_p5(self):
+        priority, role = _classify_post("API developer needed for backend services")
+        assert priority == 5
+        assert role == "software_engineer"
+
+    def test_sre_p4(self):
         priority, role = _classify_post("Hiring SRE for production reliability")
-        assert priority == 1
+        assert priority == 4
         assert role == "cloud_devops_engineer"
 
-    def test_fullstack(self):
+    def test_fullstack_p5(self):
         priority, role = _classify_post("Fullstack developer needed for product team")
-        assert priority == 1
+        assert priority == 5
         assert role == "software_engineer"
 
-    def test_etl_developer_included(self):
+    def test_etl_developer_p6(self):
         priority, role = _classify_post("ETL developer with Airflow experience needed")
-        assert priority == 1
+        assert priority == 6
         assert role == "python_developer"
 
-    def test_react_developer_included(self):
+    def test_react_developer_p9(self):
         priority, role = _classify_post("React developer for our frontend team")
-        assert priority == 1
+        assert priority == 9
         assert role == "software_engineer"
 
-    def test_angular_developer_included(self):
+    def test_angular_developer_p9(self):
         priority, role = _classify_post("Angular developer for web application")
-        assert priority == 1
+        assert priority == 9
         assert role == "software_engineer"
 
     def test_excludes_seo_specialist(self):
@@ -492,20 +513,40 @@ class TestClassificationEdgeCases:
         assert priority == 1
         assert role == "ai_ml_engineer"
 
-    def test_python_priority_over_software(self):
-        priority, role = _classify_post("Python developer software engineer role")
-        assert priority == 1
+    def test_python_priority_over_fullstack(self):
+        priority, role = _classify_post("Python developer fullstack engineer role")
+        assert priority == 3
         assert role == "python_developer"
 
-    def test_selenium_tester(self):
+    def test_selenium_tester_p7(self):
         priority, role = _classify_post("Selenium automation tester for QA team")
-        assert priority == 1
+        assert priority == 7
         assert role == "software_engineer"
 
-    def test_data_warehouse(self):
+    def test_playwright_tester_p7(self):
+        priority, role = _classify_post("Playwright automation tester needed")
+        assert priority == 7
+        assert role == "software_engineer"
+
+    def test_data_warehouse_p6(self):
         priority, role = _classify_post("Data warehouse engineer for analytics platform")
-        assert priority == 1
+        assert priority == 6
         assert role == "python_developer"
+
+    def test_data_analyst_p2(self):
+        priority, role = _classify_post("Data analyst for business intelligence")
+        assert priority == 2
+        assert role == "ai_ml_engineer"
+
+    def test_react_native_app_dev_p8(self):
+        priority, role = _classify_post("React Native app developer for mobile platform")
+        assert priority == 8
+        assert role == "software_engineer"
+
+    def test_html_css_frontend_p9(self):
+        priority, role = _classify_post("HTML developer with CSS skills for web portal")
+        assert priority == 9
+        assert role == "software_engineer"
 
     def test_excludes_content_writer(self):
         priority, _ = _classify_post("Content writer for tech blog")

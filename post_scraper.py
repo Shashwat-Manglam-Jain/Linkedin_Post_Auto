@@ -34,38 +34,45 @@ SKIP_EMAIL_PREFIXES = {
 }
 
 INDIA_QUERIES = [
-    # ── AI / GenAI (4) ──
+    # ── AI / GenAI (5) ──
     "AI engineer hiring share resume India",
     "GenAI developer interested candidates India",
     "machine learning hiring send CV India",
     "LLM developer hiring forward resume India",
-    # ── Data Science (3) ──
+    "deep learning engineer hiring resume India",
+    # ── Data Science (4) ──
     "data scientist hiring share resume India",
     "data analyst interested candidates India",
     "data science hiring send CV India",
+    "data analytics hiring share resume India",
     # ── Data Engineering (3) ──
     "data engineer hiring send CV India",
     "ETL developer hiring share resume India",
     "data pipeline interested candidates India",
-    # ── Python / Django / FastAPI (3) ──
+    # ── Python / Django / FastAPI (4) ──
     "hiring Python developer share resume India",
     "Django developer hiring send CV India",
     "FastAPI developer interested candidates India",
-    # ── Backend / Node.js (2) ──
+    "Python engineer hiring forward resume India",
+    # ── Backend / Node.js (3) ──
     "backend developer hiring share resume India",
     "Node.js developer hiring send CV India",
-    # ── Frontend (2) ──
+    "backend engineer interested candidates India",
+    # ── Frontend (3) ──
     "frontend developer hiring resume India",
     "React developer interested candidates India",
+    "Angular developer hiring share resume India",
     # ── Full Stack (2) ──
     "full stack developer hiring resume India",
     "fullstack developer interested candidates India",
-    # ── DevOps (2) ──
+    # ── DevOps (3) ──
     "DevOps engineer hiring share resume India",
     "cloud engineer hiring send CV India",
-    # ── Tester / QA (2) ──
+    "DevOps developer interested candidates India",
+    # ── Tester / QA (3) ──
     "QA engineer hiring send resume India",
     "selenium tester interested candidates India",
+    "automation tester hiring share resume India",
     # ── React Native (2) ──
     "React Native developer hiring India",
     "app developer hiring share resume India",
@@ -76,59 +83,72 @@ INDIA_QUERIES = [
 ]
 
 GLOBAL_QUERIES = [
-    # ── AI / GenAI (5) ──
+    # ── AI / GenAI (7) ──
     "remote AI engineer share resume email",
     "remote GenAI developer send CV email",
     "remote ML engineer forward resume",
     "AI engineer work from home share resume",
     "remote LLM developer hiring resume",
-    # ── Data Science (4) ──
+    "remote deep learning engineer share resume",
+    "remote NLP engineer send CV email",
+    # ── Data Science (5) ──
     "remote data scientist share resume",
     "data scientist work from home send CV",
     "remote data analyst forward resume email",
     "data science remote hiring share resume",
-    # ── Data Engineering (4) ──
+    "remote data analyst share resume email",
+    # ── Data Engineering (5) ──
     "remote data engineer send CV email",
     "data engineer work from home share resume",
     "remote ETL developer forward resume",
     "data pipeline remote hiring resume",
-    # ── Python / Django / FastAPI (5) ──
+    "remote data warehouse engineer share resume",
+    # ── Python / Django / FastAPI (6) ──
     "remote Python developer share resume",
     "remote Django developer send CV email",
     "remote FastAPI developer forward resume",
     "Python developer work from home resume",
     "Python backend remote hiring share resume",
-    # ── Backend / Node.js (3) ──
+    "remote Python engineer send CV email",
+    # ── Backend / Node.js (4) ──
     "remote backend developer forward resume",
     "remote Node.js developer share resume",
     "backend developer work from home email",
-    # ── Frontend (4) ──
+    "remote backend engineer send CV email",
+    # ── Frontend (5) ──
     "remote frontend developer share resume",
     "remote React developer send CV email",
     "frontend developer work from home resume",
     "remote Angular developer share resume",
-    # ── Full Stack (3) ──
+    "remote Vue developer send CV email",
+    # ── Full Stack (4) ──
     "remote full stack developer share resume",
     "remote fullstack developer send CV email",
     "full stack work from home hiring resume",
-    # ── DevOps / Cloud (4) ──
+    "remote MERN developer share resume",
+    # ── DevOps / Cloud (5) ──
     "remote DevOps engineer forward resume",
     "remote cloud engineer share resume email",
     "DevOps engineer work from home resume",
     "remote DevOps developer send CV",
-    # ── Tester / QA (4) ──
+    "remote AWS engineer share resume email",
+    # ── Tester / QA (5) ──
     "remote tester QA hiring share resume",
     "remote QA engineer send CV email",
     "remote automation tester forward resume",
     "remote selenium playwright tester resume",
-    # ── React Native / App Dev (3) ──
+    "remote test engineer share resume email",
+    # ── React Native / App Dev (4) ──
     "remote React Native developer resume",
     "React Native developer work from home",
     "remote app developer share resume email",
-    # ── Broad catch-all (3) ──
+    "remote mobile app developer share resume",
+    # ── Broad catch-all (5) ──
     "remote developer share resume hiring email",
     "work from home developer send CV email",
     "remote engineer hiring forward resume email",
+    "remote hiring developer send resume email",
+    "WFH developer hiring share resume email",
 ]
 
 SEARCH_QUERIES = INDIA_QUERIES + GLOBAL_QUERIES

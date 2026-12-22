@@ -2,7 +2,7 @@ name: Daily LinkedIn Post Pipeline
 
 on:
   schedule:
-    - cron: '36 3 * * *'  # 9:06 AM IST (3:36 UTC)
+    - cron: '0 4 * * *'  # 9:30 AM IST (4:00 UTC) - testing auto-trigger
   workflow_dispatch:
     inputs:
       mode:

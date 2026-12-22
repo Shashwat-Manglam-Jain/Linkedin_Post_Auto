@@ -61,7 +61,6 @@ jobs:
         env:
           LINKEDIN_EMAIL: ${{ secrets.LINKEDIN_EMAIL }}
           LINKEDIN_PASSWORD: ${{ secrets.LINKEDIN_PASSWORD }}
-          LINKEDIN_COOKIES: ${{ secrets.LINKEDIN_COOKIES }}
           MODE: 'prod'
         run: |
           MODE_INPUT="${{ github.event.inputs.mode }}"

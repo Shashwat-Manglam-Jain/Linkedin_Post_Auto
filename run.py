@@ -222,9 +222,12 @@ async def run_pipeline(dry_run: bool = False, scrape_only: bool = False):
 
     # Step 1: Scrape LinkedIn posts for emails
     logger.info("\n[Step 1/3] Scraping LinkedIn posts for emails...")
-    posts = await scrape_linkedin_posts()
+    posts, session_ok = await scrape_linkedin_posts()
 
     if not posts:
+        if not session_ok:
+            logger.error("Cookie expired — no emails scraped. Update LINKEDIN_COOKIES secret.")
+            sys.exit(1)
         logger.warning("No posts with emails found. Exiting.")
         return
 
@@ -318,6 +321,12 @@ async def run_pipeline(dry_run: bool = False, scrape_only: bool = False):
 
     # Summary
     logger.info("\n" + "=" * 60)
+    if not session_ok:
+        logger.error("Pipeline PARTIAL — cookie expired mid-scrape. Sent what was fetched. Update LINKEDIN_COOKIES secret.")
+        logger.info("  Posts found: %d | New emails: %d | Sent: %d | Failed: %d",
+                    len(posts), len(new_posts), sent_count, failed_count)
+        logger.info("=" * 60)
+        sys.exit(1)
     logger.info("Pipeline Complete!")
     logger.info("  Posts found: %d | New emails: %d | Sent: %d | Failed: %d",
                 len(posts), len(new_posts), sent_count, failed_count)

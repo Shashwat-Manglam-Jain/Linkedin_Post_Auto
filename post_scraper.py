@@ -560,12 +560,16 @@ async def _search_posts(page: Page, query: str, global_query: bool = False) -> l
     return results
 
 
-async def scrape_linkedin_posts() -> list[dict]:
+async def scrape_linkedin_posts() -> tuple[list[dict], bool]:
     """
     Main entry point. Logs into LinkedIn, searches for hiring posts,
     extracts emails, classifies by priority, deduplicates.
+
+    Returns (results, session_ok). session_ok=False means cookie expired
+    mid-scrape — caller should send partial results but mark pipeline as failed.
     """
     all_results: list[dict] = []
+    session_ok = True
 
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(headless=True)
@@ -579,7 +583,7 @@ async def scrape_linkedin_posts() -> list[dict]:
 
             if not await _ensure_logged_in(page):
                 logger.error("Could not log into LinkedIn. Aborting scrape.")
-                return []
+                return [], False
 
             global_start = len(INDIA_QUERIES)
             consecutive_failures = 0
@@ -590,7 +594,8 @@ async def scrape_linkedin_posts() -> list[dict]:
                 try:
                     results = await _search_posts(page, query, global_query=is_global)
                 except SessionExpiredError as e:
-                    logger.error("Session lost and re-login failed: %s. Stopping scrape.", e)
+                    logger.error("Session expired: %s. Stopping scrape with partial results.", e)
+                    session_ok = False
                     break
                 all_results.extend(results)
                 if results:
@@ -600,6 +605,7 @@ async def scrape_linkedin_posts() -> list[dict]:
                     consecutive_failures += 1
                     if consecutive_failures >= 10:
                         logger.warning("10 consecutive empty searches — session likely dead. Stopping scrape.")
+                        session_ok = False
                         break
                 await asyncio.sleep(random.uniform(5, 10))
 
@@ -622,4 +628,4 @@ async def scrape_linkedin_posts() -> list[dict]:
 
     logger.info("Post scraper: %d unique emails after dedup (from %d raw)",
                 len(deduped), len(all_results))
-    return deduped
+    return deduped, session_ok

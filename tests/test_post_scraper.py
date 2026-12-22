@@ -374,7 +374,7 @@ class TestRemoteFreelanceFilter:
         assert _is_remote_or_freelance("REMOTE AI ENGINEER NEEDED")
 
     def test_query_count_in_range(self):
-        assert 85 <= len(SEARCH_QUERIES) <= 100, f"Expected 85-100 queries, got {len(SEARCH_QUERIES)}"
+        assert 25 <= len(SEARCH_QUERIES) <= 50, f"Expected 25-50 queries, got {len(SEARCH_QUERIES)}"
 
     def test_india_and_global_queries_exist(self):
         assert len(INDIA_QUERIES) > 0

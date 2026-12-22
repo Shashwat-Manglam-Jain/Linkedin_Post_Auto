@@ -4,11 +4,10 @@ LinkedIn Post Pipeline — Scrape posts with emails → Send via API
 Finds LinkedIn posts where people share hiring needs and include their email.
 Extracts emails directly from posts. No job board scraping or contact guessing.
 
-All roles equal priority. Remote/freelance/WFH only.
-Roles: AI/ML, Data Science, Data Engineering, Python, Node.js, Frontend,
-       QA/Testing, DevOps, Full Stack, Software Engineering.
-Runs at 5 AM, scrapes previous day's posts.
-Tue-Sat = new emails. Sun/Mon = follow-ups (previous day was weekend).
+India queries: 9-level priority (P1 AI/ML → P9 Frontend).
+Global/Remote queries: all equal priority (P1).
+Runs at 5 AM IST, scrapes previous day's posts.
+Tue-Sat = new emails. Sun/Mon = follow-ups for current week's emails.
 
 Usage:
   python run.py                  # auto: weekday = scrape+send, weekend = follow-up

@@ -195,7 +195,7 @@ def _classify_post(text: str) -> tuple[int, str]:
     t = text.lower()
 
     exclude_kw = [
-        "ios developer", "android developer", "mobile developer",
+        "ios developer", "android developer",
         "seo specialist", "marketing manager", "sales executive",
         "content writer", "graphic designer",
     ]

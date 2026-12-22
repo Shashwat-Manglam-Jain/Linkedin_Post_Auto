@@ -37,7 +37,7 @@ INDIA_QUERIES = [
     # ── AI / GenAI (5) ──
     "AI engineer hiring share resume India",
     "GenAI developer interested candidates India",
-    "machine learning hiring send CV India",
+    "machine learning hiring share resume India",
     "LLM developer hiring forward resume India",
     "deep learning engineer hiring resume India",
     # ── Data Science (4) ──
@@ -51,12 +51,12 @@ INDIA_QUERIES = [
     "data pipeline interested candidates India",
     # ── Python / Django / FastAPI (4) ──
     "hiring Python developer share resume India",
-    "Django developer hiring send CV India",
+    "Django developer interested candidates India",
     "FastAPI developer interested candidates India",
     "Python engineer hiring forward resume India",
     # ── Backend / Node.js (3) ──
     "backend developer hiring share resume India",
-    "Node.js developer hiring send CV India",
+    "Node.js developer interested candidates India",
     "backend engineer interested candidates India",
     # ── Frontend (3) ──
     "frontend developer hiring resume India",
@@ -64,10 +64,10 @@ INDIA_QUERIES = [
     "Angular developer hiring share resume India",
     # ── Full Stack (2) ──
     "full stack developer hiring resume India",
-    "fullstack developer interested candidates India",
+    "full stack engineer interested candidates India",
     # ── DevOps (3) ──
     "DevOps engineer hiring share resume India",
-    "cloud engineer hiring send CV India",
+    "cloud engineer interested candidates India",
     "DevOps developer interested candidates India",
     # ── Tester / QA (3) ──
     "QA engineer hiring send resume India",
@@ -79,13 +79,13 @@ INDIA_QUERIES = [
     # ── Broad catch-all (3) ──
     "hiring developer interested candidates India",
     "hiring engineer share resume email India",
-    "hiring developer send CV mail India",
+    "hiring developer forward resume India",
 ]
 
 GLOBAL_QUERIES = [
     # ── AI / GenAI (7) ──
     "remote AI engineer share resume email",
-    "remote GenAI developer send CV email",
+    "remote GenAI developer share resume",
     "remote ML engineer forward resume",
     "AI engineer work from home share resume",
     "remote LLM developer hiring resume",
@@ -93,7 +93,7 @@ GLOBAL_QUERIES = [
     "remote NLP engineer send CV email",
     # ── Data Science (5) ──
     "remote data scientist share resume",
-    "data scientist work from home send CV",
+    "hiring data scientist remote share resume",
     "remote data analyst forward resume email",
     "data science remote hiring share resume",
     "remote data analyst share resume email",
@@ -105,8 +105,8 @@ GLOBAL_QUERIES = [
     "remote data warehouse engineer share resume",
     # ── Python / Django / FastAPI (6) ──
     "remote Python developer share resume",
-    "remote Django developer send CV email",
-    "remote FastAPI developer forward resume",
+    "remote Django developer share resume",
+    "remote FastAPI developer share resume",
     "Python developer work from home resume",
     "Python backend remote hiring share resume",
     "remote Python engineer send CV email",
@@ -120,7 +120,7 @@ GLOBAL_QUERIES = [
     "remote React developer send CV email",
     "frontend developer work from home resume",
     "remote Angular developer share resume",
-    "remote Vue developer send CV email",
+    "remote Vue developer share resume",
     # ── Full Stack (4) ──
     "remote full stack developer share resume",
     "remote fullstack developer send CV email",
@@ -135,14 +135,14 @@ GLOBAL_QUERIES = [
     # ── Tester / QA (5) ──
     "remote tester QA hiring share resume",
     "remote QA engineer send CV email",
-    "remote automation tester forward resume",
+    "remote automation tester share resume",
     "remote selenium playwright tester resume",
     "remote test engineer share resume email",
     # ── React Native / App Dev (4) ──
     "remote React Native developer resume",
     "React Native developer work from home",
     "remote app developer share resume email",
-    "remote mobile app developer share resume",
+    "remote app developer forward resume email",
     # ── Broad catch-all (5) ──
     "remote developer share resume hiring email",
     "work from home developer send CV email",

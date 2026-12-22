@@ -265,14 +265,14 @@ async def run_pipeline(dry_run: bool = False, scrape_only: bool = False):
     logger.info("\n[Step 2/3] Sending emails...")
     sent_count = 0
     failed_count = 0
-    batch_records: list[dict] = []
+    pending_records: list[dict] = []
 
     async with httpx.AsyncClient(timeout=30.0) as client:
         for post in new_posts:
             email = post["email"]
             company = post.get("company", "")
             hr_name = post.get("poster_name", "")
-            role_key = post.get("role_key", "ai_ml_engineer")
+            role_key = post.get("role_key", "software_engineer")
             priority = post.get("priority", 9)
             template = _next_template()
 
@@ -281,7 +281,7 @@ async def run_pipeline(dry_run: bool = False, scrape_only: bool = False):
 
             if dry_run:
                 logger.info("    [DRY RUN] Would send")
-                batch_records.append(dict(
+                pending_records.append(dict(
                     email=email, company=company, hr_name=hr_name,
                     role_key=role_key, job_title=ROLE_TITLES.get(role_key, "Software Engineer"),
                     job_url=post.get("post_url", ""), status="dry_run",
@@ -295,7 +295,7 @@ async def run_pipeline(dry_run: bool = False, scrape_only: bool = False):
             )
 
             status = "sent" if result.get("status") in ("queued", "sent") else "failed"
-            batch_records.append(dict(
+            pending_records.append(dict(
                 email=email, company=company, hr_name=hr_name,
                 role_key=role_key, job_title=ROLE_TITLES.get(role_key, "Software Engineer"),
                 job_url=post.get("post_url", ""), status=status,
@@ -306,10 +306,15 @@ async def run_pipeline(dry_run: bool = False, scrape_only: bool = False):
                 failed_count += 1
                 logger.warning("    Failed: %s", result.get("error", "unknown"))
 
+            # Save every 5 emails to prevent loss on timeout
+            if len(pending_records) >= 5:
+                record_sent_batch(pending_records)
+                pending_records = []
+
             await asyncio.sleep(random.uniform(SEND_DELAY_MIN, SEND_DELAY_MAX))
 
-    if batch_records:
-        record_sent_batch(batch_records)
+    if pending_records:
+        record_sent_batch(pending_records)
 
     # Summary
     logger.info("\n" + "=" * 60)

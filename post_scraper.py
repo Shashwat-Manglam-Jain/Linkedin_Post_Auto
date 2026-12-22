@@ -268,7 +268,10 @@ def _classify_post(text: str) -> tuple[int, str]:
 
     for priority, role_key, keywords in role_groups:
         for kw in keywords:
-            if kw in t:
+            if len(kw) <= 4:
+                if re.search(r'\b' + re.escape(kw) + r'\b', t):
+                    return priority, role_key
+            elif kw in t:
                 return priority, role_key
 
     # Catch-all for generic software roles

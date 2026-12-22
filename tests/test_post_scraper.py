@@ -195,6 +195,38 @@ class TestClassification:
         priority, role = _classify_post(text)
         assert priority == 1
 
+    def test_rag_false_positive_storage(self):
+        text = "Python developer needed for cloud storage solutions. Send resume."
+        priority, role = _classify_post(text)
+        assert role != "ai_ml_engineer"
+
+    def test_rag_false_positive_coverage(self):
+        text = "Full stack developer with good test coverage. Share resume."
+        priority, role = _classify_post(text)
+        assert role != "ai_ml_engineer"
+
+    def test_rag_true_positive(self):
+        text = "Hiring engineer to build RAG pipeline with LangChain."
+        priority, role = _classify_post(text)
+        assert priority == 1
+        assert role == "ai_ml_engineer"
+
+    def test_llm_false_positive_enrollment(self):
+        text = "Backend developer for enrollment management system."
+        priority, role = _classify_post(text)
+        assert role != "ai_ml_engineer"
+
+    def test_llm_true_positive(self):
+        text = "Need developer to fine-tune LLM models for chatbot."
+        priority, role = _classify_post(text)
+        assert priority == 1
+        assert role == "ai_ml_engineer"
+
+    def test_nlp_false_positive_online(self):
+        text = "Frontend developer for online platform. Share resume."
+        priority, role = _classify_post(text)
+        assert role != "ai_ml_engineer"
+
 
 # ── Poster name extraction ────────────────────────────────────────────
 

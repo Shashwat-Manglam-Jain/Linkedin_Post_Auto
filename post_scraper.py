@@ -323,25 +323,6 @@ async def _save_cookies(page: Page):
     logger.info("Saved LinkedIn cookies")
 
 
-_active_account_idx = 0
-
-
-def _get_accounts() -> list[dict]:
-    """Get configured LinkedIn accounts from env vars."""
-    accounts = []
-    e1 = os.getenv("LINKEDIN_EMAIL", "")
-    p1 = os.getenv("LINKEDIN_PASSWORD", "")
-    c1 = os.getenv("LINKEDIN_COOKIES", "")
-    if e1 and p1:
-        accounts.append({"email": e1, "password": p1, "cookies": c1})
-    e2 = os.getenv("LINKEDIN_EMAIL_2", "")
-    p2 = os.getenv("LINKEDIN_PASSWORD_2", "")
-    c2 = os.getenv("LINKEDIN_COOKIES_2", "")
-    if e2 and p2:
-        accounts.append({"email": e2, "password": p2, "cookies": c2})
-    return accounts
-
-
 async def _login_with_cookies(page: Page, cookies_json: str) -> bool:
     """Load cookies and check if they give access to feed."""
     if not cookies_json:
@@ -436,28 +417,23 @@ async def _login_with_credentials(page: Page, email: str, password: str) -> bool
     return False
 
 
-async def _try_account(page: Page, account: dict) -> bool:
-    """Try cookies first, then credentials for one account."""
-    if account["cookies"]:
-        logger.info("  Trying cookies for %s...", account["email"][:25])
-        if await _login_with_cookies(page, account["cookies"]):
-            logger.info("  Cookies worked for %s", account["email"][:25])
-            return True
-        logger.info("  Cookies expired for %s", account["email"][:25])
-
-    await page.context.clear_cookies()
-    return await _login_with_credentials(page, account["email"], account["password"])
-
-
 async def _ensure_logged_in(page: Page) -> bool:
-    """Try all accounts until one works. Cookies first, then credentials."""
-    global _active_account_idx
-    accounts = _get_accounts()
-    if not accounts:
-        logger.error("No LinkedIn accounts configured (set LINKEDIN_EMAIL + LINKEDIN_PASSWORD)")
+    """Try cookies first, then credentials to log in."""
+    email = os.getenv("LINKEDIN_EMAIL", "")
+    password = os.getenv("LINKEDIN_PASSWORD", "")
+    if not email or not password:
+        logger.error("LINKEDIN_EMAIL or LINKEDIN_PASSWORD not set")
         return False
 
-    # Try local cookie file first (backward compat)
+    # Try cookies: env var → local file
+    cookies_env = os.getenv("LINKEDIN_COOKIES", "")
+    if cookies_env:
+        logger.info("Trying cookies for %s...", email[:25])
+        if await _login_with_cookies(page, cookies_env):
+            logger.info("Logged in via cookies")
+            return True
+        logger.info("Cookies expired")
+
     if COOKIE_PATH.exists():
         try:
             if await _login_with_cookies(page, COOKIE_PATH.read_text()):
@@ -466,15 +442,9 @@ async def _ensure_logged_in(page: Page) -> bool:
         except Exception:
             pass
 
-    for idx, acct in enumerate(accounts):
-        logger.info("[Account %d/%d] %s", idx + 1, len(accounts), acct["email"][:25])
-        if await _try_account(page, acct):
-            _active_account_idx = idx
-            return True
-        await page.context.clear_cookies()
-
-    logger.error("All %d account(s) failed to login", len(accounts))
-    return False
+    # Fall back to credentials
+    await page.context.clear_cookies()
+    return await _login_with_credentials(page, email, password)
 
 
 def _split_posts(main_text: str) -> list[str]:
@@ -494,27 +464,14 @@ def _is_remote_or_freelance(text: str) -> bool:
 
 
 async def _relogin(page: Page) -> bool:
-    """Re-login when session expires mid-scrape. Tries alternate account first."""
-    global _active_account_idx
-    accounts = _get_accounts()
-    if not accounts:
-        return False
-
-    logger.info("Session expired — switching accounts...")
-    n = len(accounts)
-    for offset in range(n):
-        idx = (_active_account_idx + 1 + offset) % n
-        acct = accounts[idx]
-        logger.info("Re-login: trying Account-%d (%s)...", idx + 1, acct["email"][:25])
-
+    """Re-login when session expires mid-scrape."""
+    logger.info("Session expired — attempting re-login...")
+    try:
         await page.context.clear_cookies()
-        if await _try_account(page, acct):
-            _active_account_idx = idx
-            logger.info("Re-login successful with Account-%d", idx + 1)
-            return True
-
-    logger.error("Re-login: all accounts failed")
-    return False
+        return await _ensure_logged_in(page)
+    except Exception as e:
+        logger.error("Re-login failed: %s", str(e)[:60])
+        return False
 
 
 async def _search_posts(page: Page, query: str, global_query: bool = False) -> list[dict]:

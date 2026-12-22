@@ -34,41 +34,42 @@ SKIP_EMAIL_PREFIXES = {
 }
 
 INDIA_QUERIES = [
-    # P1: AI/GenAI — action words + broad terms (proven patterns)
-    "looking for AI engineer share resume email India",
-    "immediate hiring AI engineer drop resume India",
-    "hiring AI ML engineer send resume email India",
-    "looking for GenAI engineer share CV email India",
-    "hiring LLM engineer drop resume email India",
-    "looking for machine learning engineer resume email India",
-    "hiring AI developer send CV email India",
+    # P1: AI/GenAI — recruiter phrases that include emails
+    "hiring AI engineer drop your resume India",
+    "hiring GenAI engineer send resume email India",
+    "interested candidates AI ML resume mail India",
+    "hiring machine learning engineer mail resume India",
+    "hiring LLM engineer share resume email India",
+    "immediate hiring AI developer drop CV India",
+    "hiring AI engineer kindly share resume India",
     # P2: Python/Backend
-    "looking for Python developer share resume email India",
-    "hiring backend developer send resume email India",
-    "immediate hiring Python engineer drop CV email India",
+    "hiring Python developer drop resume email India",
+    "hiring backend developer send resume mail India",
+    "interested candidates Python resume email India",
     # P3: Software/Cloud/DevOps
-    "hiring software engineer share resume email India",
-    "looking for developer send CV email India",
-    "hiring engineer drop resume email India",
-    # Remote/Contract — India (top performers)
+    "hiring software engineer drop resume email India",
+    "hiring developer send CV mail id India",
+    "hiring engineer forward resume email India",
+    # Remote/Contract — India (proven top performers)
     "contract hiring engineer remote email India",
     "remote hiring developer share resume email India",
     "contract developer remote resume email India",
+    "walk-in hiring engineer email resume India",
 ]
 
 GLOBAL_QUERIES = [
-    # Top performers from previous run
+    # Proven top performers
     "contract remote AI developer email resume",
     "worldwide remote engineer hiring email",
     "remote GenAI LLM engineer hiring email resume",
     "remote backend developer hiring email resume",
-    # New variations of winning patterns
-    "contract remote developer share resume email",
-    "contract remote engineer drop resume email",
-    "remote hiring engineer share resume email",
+    # Recruiter action phrases — global
+    "contract remote developer drop resume email",
+    "remote engineer send your resume email",
+    "remote developer reach out email resume",
     "worldwide hiring developer send resume email",
-    "remote AI ML engineer contract email resume",
-    "remote Python developer contract email resume",
+    "remote AI engineer contract email resume",
+    "remote Python developer send CV email",
 ]
 
 SEARCH_QUERIES = INDIA_QUERIES + GLOBAL_QUERIES

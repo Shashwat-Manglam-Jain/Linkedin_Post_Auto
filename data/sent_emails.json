@@ -629,5 +629,31 @@
     "sent_day": "Tuesday",
     "status": "sent",
     "followup_sent_at": null
+  },
+  {
+    "email": "persis.mathew@alphacom.in",
+    "company": "LTIMindtree",
+    "hr_name": "Persis Mathew",
+    "role_key": "ai_ml_engineer",
+    "job_title": "AI/ML Engineer",
+    "job_url": "https://www.linkedin.com/search/results/content/",
+    "sent_at": "2026-12-22T21:29:41.952580+00:00",
+    "sent_date": "2026-12-22",
+    "sent_day": "Tuesday",
+    "status": "sent",
+    "followup_sent_at": null
+  },
+  {
+    "email": "nehlata.pandey@recro.io",
+    "company": "",
+    "hr_name": "Nehlata Pandey",
+    "role_key": "ai_ml_engineer",
+    "job_title": "AI/ML Engineer",
+    "job_url": "https://www.linkedin.com/search/results/content/",
+    "sent_at": "2026-12-22T21:29:41.952580+00:00",
+    "sent_date": "2026-12-22",
+    "sent_day": "Tuesday",
+    "status": "sent",
+    "followup_sent_at": null
   }
 ]

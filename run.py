@@ -56,6 +56,13 @@ ROLE_TITLES = {
     "python_developer": "Python Developer",
     "software_engineer": "Software Engineer",
     "cloud_devops_engineer": "Cloud/DevOps Engineer",
+    "data_scientist": "Data Scientist",
+    "data_engineer": "Data Engineer",
+    "software_tester_qa": "QA Engineer",
+    "frontend_developer": "Frontend Developer",
+    "backend_engineer": "Backend Developer",
+    "full_stack_developer": "Full-Stack Developer",
+    "react_native_developer": "React Native Developer",
 }
 
 FOLLOWUP_MESSAGES = [

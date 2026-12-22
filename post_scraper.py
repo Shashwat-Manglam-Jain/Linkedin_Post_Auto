@@ -211,7 +211,7 @@ def _classify_post(text: str) -> tuple[int, str]:
             "agentic ai", "transformer", "huggingface",
         ]),
         # P2: Data Science / Analytics
-        (2, "ai_ml_engineer", [
+        (2, "data_scientist", [
             "data scientist", "data science", "data analytics",
             "data analyst",
         ]),
@@ -226,32 +226,35 @@ def _classify_post(text: str) -> tuple[int, str]:
             "platform engineer", "infrastructure engineer",
             "site reliability", "kubernetes engineer", "docker engineer",
         ]),
-        # P5: Full Stack / Node.js / Django / FastAPI
-        (5, "software_engineer", [
+        # P5: Full Stack / Node.js / Django / FastAPI / Backend
+        (5, "full_stack_developer", [
             "full stack", "fullstack", "full-stack",
             "node.js developer", "nodejs developer", "node developer",
             "express.js", "nestjs",
             "django", "fastapi", "flask",
+        ]),
+        # P5b: Backend Developer
+        (5, "backend_engineer", [
             "backend developer", "backend engineer",
         ]),
         # P6: Data Engineering / ETL
-        (6, "python_developer", [
+        (6, "data_engineer", [
             "data engineer", "etl developer", "data pipeline",
             "data warehouse", "airflow", "spark engineer",
         ]),
         # P7: Tester / QA
-        (7, "software_engineer", [
+        (7, "software_tester_qa", [
             "qa engineer", "qa tester", "test engineer", "sdet",
             "automation tester", "software tester", "quality assurance",
             "selenium", "playwright", "testing engineer",
         ]),
         # P8: App Dev (React Native)
-        (8, "software_engineer", [
+        (8, "react_native_developer", [
             "react native", "react-native",
             "app developer", "app development",
         ]),
         # P9: Frontend
-        (9, "software_engineer", [
+        (9, "frontend_developer", [
             "frontend developer", "frontend engineer", "front end developer",
             "react developer", "angular developer", "vue developer",
             "ui developer", "next.js developer", "nextjs developer",
@@ -350,6 +353,11 @@ async def _login(page: Page) -> bool:
     await page.goto("https://www.linkedin.com/login", wait_until="domcontentloaded", timeout=60000)
     await asyncio.sleep(random.uniform(2, 4))
 
+    if "/feed" in page.url or "/search" in page.url:
+        logger.info("Already logged in (redirected to feed)")
+        await _save_cookies(page)
+        return True
+
     email_input = page.locator('input[type="email"]:visible')
     await email_input.fill(email)
     await asyncio.sleep(random.uniform(0.5, 1))
@@ -410,6 +418,19 @@ def _is_remote_or_freelance(text: str) -> bool:
     return any(kw in t for kw in REMOTE_FREELANCE_KW)
 
 
+async def _relogin(page: Page) -> bool:
+    """Re-login when session expires mid-scrape."""
+    logger.info("Session expired — attempting re-login...")
+    try:
+        result = await _login(page)
+        if result:
+            logger.info("Re-login successful")
+        return result
+    except Exception as e:
+        logger.error("Re-login failed: %s", str(e)[:60])
+        return False
+
+
 async def _search_posts(page: Page, query: str, global_query: bool = False) -> list[dict]:
     """Search LinkedIn for posts matching query and extract emails."""
     results: list[dict] = []
@@ -425,8 +446,14 @@ async def _search_posts(page: Page, query: str, global_query: bool = False) -> l
     await asyncio.sleep(random.uniform(3, 5))
 
     if "login" in page.url or "authwall" in page.url:
-        logger.warning("Session expired during search")
-        return results
+        if not await _relogin(page):
+            logger.warning("Session expired and re-login failed")
+            return results
+        try:
+            await page.goto(url, wait_until="domcontentloaded", timeout=60000)
+        except Exception:
+            return results
+        await asyncio.sleep(random.uniform(3, 5))
 
     for _ in range(4):
         await page.evaluate("window.scrollBy(0, 800)")

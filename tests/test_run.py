@@ -102,7 +102,12 @@ class TestTemplateList:
 
 class TestRoleTitles:
     def test_all_role_keys_have_titles(self):
-        expected = ["ai_ml_engineer", "python_developer", "software_engineer", "cloud_devops_engineer"]
+        expected = [
+            "ai_ml_engineer", "python_developer", "software_engineer",
+            "cloud_devops_engineer", "data_scientist", "data_engineer",
+            "software_tester_qa", "frontend_developer", "backend_engineer",
+            "full_stack_developer", "react_native_developer",
+        ]
         for key in expected:
             assert key in ROLE_TITLES
 

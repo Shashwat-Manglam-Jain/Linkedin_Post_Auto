@@ -34,41 +34,41 @@ SKIP_EMAIL_PREFIXES = {
 }
 
 INDIA_QUERIES = [
-    # P1: AI/GenAI — highest priority
-    "#hiring AI engineer email resume India",
-    "#hiring GenAI engineer send resume India",
-    "#hiring machine learning engineer email India",
-    "actively hiring AI ML engineer email India",
-    "looking for LLM engineer share resume email India",
-    "hiring deep learning NLP engineer email India",
+    # P1: AI/GenAI — action words + broad terms (proven patterns)
+    "looking for AI engineer share resume email India",
     "immediate hiring AI engineer drop resume India",
-    "#GenAI #hiring engineer email remote India",
+    "hiring AI ML engineer send resume email India",
+    "looking for GenAI engineer share CV email India",
+    "hiring LLM engineer drop resume email India",
+    "looking for machine learning engineer resume email India",
+    "hiring AI developer send CV email India",
     # P2: Python/Backend
-    "#hiring Python developer email resume India",
-    "#hiring backend developer Django FastAPI email India",
-    "looking for Python developer send resume email India",
-    "actively hiring backend engineer email India",
+    "looking for Python developer share resume email India",
+    "hiring backend developer send resume email India",
+    "immediate hiring Python engineer drop CV email India",
     # P3: Software/Cloud/DevOps
-    "#hiring software engineer email resume India",
-    "#hiring DevOps cloud engineer email India",
-    "urgently hiring engineer share CV email India",
-    # Freelance / Remote / Contract — India
-    "freelance Python AI developer remote email India",
+    "hiring software engineer share resume email India",
+    "looking for developer send CV email India",
+    "hiring engineer drop resume email India",
+    # Remote/Contract — India (top performers)
     "contract hiring engineer remote email India",
     "remote hiring developer share resume email India",
+    "contract developer remote resume email India",
 ]
 
 GLOBAL_QUERIES = [
-    "#hiring remote AI engineer email resume",
-    "#hiring remote machine learning engineer email",
-    "remote GenAI LLM engineer hiring email resume",
-    "freelance AI ML developer hiring email",
-    "freelance Python developer remote email resume",
-    "remote backend developer hiring email resume",
-    "#hiring remote software engineer send resume email",
+    # Top performers from previous run
     "contract remote AI developer email resume",
-    "work from home developer hiring email resume",
     "worldwide remote engineer hiring email",
+    "remote GenAI LLM engineer hiring email resume",
+    "remote backend developer hiring email resume",
+    # New variations of winning patterns
+    "contract remote developer share resume email",
+    "contract remote engineer drop resume email",
+    "remote hiring engineer share resume email",
+    "worldwide hiring developer send resume email",
+    "remote AI ML engineer contract email resume",
+    "remote Python developer contract email resume",
 ]
 
 SEARCH_QUERIES = INDIA_QUERIES + GLOBAL_QUERIES

@@ -323,42 +323,63 @@ async def _save_cookies(page: Page):
     logger.info("Saved LinkedIn cookies")
 
 
-async def _load_cookies(context) -> bool:
-    # Try env var first (for GitHub Actions), then local file
-    cookie_env = os.getenv("LINKEDIN_COOKIES", "")
-    if cookie_env:
-        try:
-            cookies = json.loads(cookie_env)
-            await context.add_cookies(cookies)
-            logger.info("Loaded LinkedIn cookies from LINKEDIN_COOKIES env var")
-            return True
-        except Exception:
-            logger.warning("Failed to parse LINKEDIN_COOKIES env var")
-    if not COOKIE_PATH.exists():
+_active_account_idx = 0
+
+
+def _get_accounts() -> list[dict]:
+    """Get configured LinkedIn accounts from env vars."""
+    accounts = []
+    e1 = os.getenv("LINKEDIN_EMAIL", "")
+    p1 = os.getenv("LINKEDIN_PASSWORD", "")
+    c1 = os.getenv("LINKEDIN_COOKIES", "")
+    if e1 and p1:
+        accounts.append({"email": e1, "password": p1, "cookies": c1})
+    e2 = os.getenv("LINKEDIN_EMAIL_2", "")
+    p2 = os.getenv("LINKEDIN_PASSWORD_2", "")
+    c2 = os.getenv("LINKEDIN_COOKIES_2", "")
+    if e2 and p2:
+        accounts.append({"email": e2, "password": p2, "cookies": c2})
+    return accounts
+
+
+async def _login_with_cookies(page: Page, cookies_json: str) -> bool:
+    """Load cookies and check if they give access to feed."""
+    if not cookies_json:
         return False
     try:
-        cookies = json.loads(COOKIE_PATH.read_text())
-        await context.add_cookies(cookies)
-        logger.info("Loaded saved LinkedIn cookies from file")
-        return True
+        await page.context.clear_cookies()
+        cookies = json.loads(cookies_json)
+        await page.context.add_cookies(cookies)
     except Exception:
         return False
 
-
-async def _login(page: Page) -> bool:
-    email = os.getenv("LINKEDIN_EMAIL", "")
-    password = os.getenv("LINKEDIN_PASSWORD", "")
-    if not email or not password:
-        logger.error("LINKEDIN_EMAIL or LINKEDIN_PASSWORD not set in .env")
+    try:
+        await page.goto("https://www.linkedin.com/feed/", wait_until="domcontentloaded", timeout=60000)
+    except Exception:
         return False
 
-    logger.info("Logging into LinkedIn as %s...", email)
-    await page.goto("https://www.linkedin.com/login", wait_until="domcontentloaded", timeout=60000)
+    for i in range(10):
+        await asyncio.sleep(1)
+        url = page.url
+        if "/login" in url or "/checkpoint" in url or "/authwall" in url:
+            return False
+        if "/feed" in url and i >= 2:
+            await _save_cookies(page)
+            return True
+    return False
 
-    # LinkedIn uses id="username" (type="text") not type="email"
+
+async def _login_with_credentials(page: Page, email: str, password: str) -> bool:
+    """Login with email/password via the login form."""
+    logger.info("Logging into LinkedIn as %s...", email)
+
+    try:
+        await page.goto("https://www.linkedin.com/login", wait_until="domcontentloaded", timeout=60000)
+    except Exception:
+        return False
+
     login_input = '#username:visible, input[name="session_key"]:visible'
 
-    # Poll: wait for login form OR redirect to feed (cookies valid)
     for _ in range(20):
         await asyncio.sleep(1)
         if "/feed" in page.url or "/search" in page.url:
@@ -373,20 +394,15 @@ async def _login(page: Page) -> bool:
         await _save_cookies(page)
         return True
 
-    # If login form not found, capture screenshot for debugging
     if await page.locator(login_input).count() == 0:
         screenshot_path = Path(__file__).parent / "data" / "login_debug.png"
         screenshot_path.parent.mkdir(parents=True, exist_ok=True)
         await page.screenshot(path=str(screenshot_path))
         page_title = await page.title()
         logger.error(
-            "Login form not found! URL: %s | Title: %s | Screenshot: %s",
-            page.url[:80], page_title[:60], screenshot_path,
+            "Login form not found for %s | URL: %s | Title: %s",
+            email, page.url[:60], page_title[:40],
         )
-        if "checkpoint" in page.url or "challenge" in page.url:
-            logger.error("LinkedIn CAPTCHA/challenge detected — update LINKEDIN_COOKIES secret with fresh cookies")
-        else:
-            logger.error("Update LINKEDIN_COOKIES secret: login from browser → export cookies → update GitHub secret")
         return False
 
     email_input = page.locator(login_input).first
@@ -399,7 +415,7 @@ async def _login(page: Page) -> bool:
 
     try:
         await page.wait_for_url("**/feed/**", timeout=30000)
-        logger.info("Login successful — redirected to feed")
+        logger.info("Login successful")
         await _save_cookies(page)
         return True
     except Exception:
@@ -413,30 +429,52 @@ async def _login(page: Page) -> bool:
         return True
 
     if "checkpoint" in page.url or "challenge" in page.url:
-        logger.warning("LinkedIn security checkpoint — update LINKEDIN_COOKIES with fresh cookies")
+        logger.warning("CAPTCHA/challenge for %s — skipping", email)
         return False
 
-    logger.warning("Login may have failed — URL: %s", page.url[:60])
+    logger.warning("Login failed for %s — URL: %s", email, page.url[:60])
     return False
 
 
+async def _try_account(page: Page, account: dict) -> bool:
+    """Try cookies first, then credentials for one account."""
+    if account["cookies"]:
+        logger.info("  Trying cookies for %s...", account["email"][:25])
+        if await _login_with_cookies(page, account["cookies"]):
+            logger.info("  Cookies worked for %s", account["email"][:25])
+            return True
+        logger.info("  Cookies expired for %s", account["email"][:25])
+
+    await page.context.clear_cookies()
+    return await _login_with_credentials(page, account["email"], account["password"])
+
+
 async def _ensure_logged_in(page: Page) -> bool:
-    has_cookies = await _load_cookies(page.context)
+    """Try all accounts until one works. Cookies first, then credentials."""
+    global _active_account_idx
+    accounts = _get_accounts()
+    if not accounts:
+        logger.error("No LinkedIn accounts configured (set LINKEDIN_EMAIL + LINKEDIN_PASSWORD)")
+        return False
 
-    if has_cookies:
-        await page.goto("https://www.linkedin.com/feed/", wait_until="domcontentloaded", timeout=60000)
-        # Poll up to 10s for cookies to be validated and page to settle
-        for i in range(10):
-            await asyncio.sleep(1)
-            url = page.url
-            if "/login" in url or "/checkpoint" in url:
-                logger.info("Cookies expired — redirected to login")
-                break
-            if "/feed" in url and i >= 2:
-                logger.info("Already logged in via saved cookies")
+    # Try local cookie file first (backward compat)
+    if COOKIE_PATH.exists():
+        try:
+            if await _login_with_cookies(page, COOKIE_PATH.read_text()):
+                logger.info("Logged in via saved cookie file")
                 return True
+        except Exception:
+            pass
 
-    return await _login(page)
+    for idx, acct in enumerate(accounts):
+        logger.info("[Account %d/%d] %s", idx + 1, len(accounts), acct["email"][:25])
+        if await _try_account(page, acct):
+            _active_account_idx = idx
+            return True
+        await page.context.clear_cookies()
+
+    logger.error("All %d account(s) failed to login", len(accounts))
+    return False
 
 
 def _split_posts(main_text: str) -> list[str]:
@@ -456,16 +494,27 @@ def _is_remote_or_freelance(text: str) -> bool:
 
 
 async def _relogin(page: Page) -> bool:
-    """Re-login when session expires mid-scrape."""
-    logger.info("Session expired — attempting re-login...")
-    try:
-        result = await _login(page)
-        if result:
-            logger.info("Re-login successful")
-        return result
-    except Exception as e:
-        logger.error("Re-login failed: %s", str(e)[:60])
+    """Re-login when session expires mid-scrape. Tries alternate account first."""
+    global _active_account_idx
+    accounts = _get_accounts()
+    if not accounts:
         return False
+
+    logger.info("Session expired — switching accounts...")
+    n = len(accounts)
+    for offset in range(n):
+        idx = (_active_account_idx + 1 + offset) % n
+        acct = accounts[idx]
+        logger.info("Re-login: trying Account-%d (%s)...", idx + 1, acct["email"][:25])
+
+        await page.context.clear_cookies()
+        if await _try_account(page, acct):
+            _active_account_idx = idx
+            logger.info("Re-login successful with Account-%d", idx + 1)
+            return True
+
+    logger.error("Re-login: all accounts failed")
+    return False
 
 
 async def _search_posts(page: Page, query: str, global_query: bool = False) -> list[dict]:

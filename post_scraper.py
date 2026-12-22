@@ -38,20 +38,25 @@ SKIP_EMAIL_PREFIXES = {
 }
 
 INDIA_QUERIES = [
-    # ── P1: AI / GenAI / ML (5) ──
+    # ── P1: AI / GenAI / ML / Data Science (7) ──
     "AI engineer hiring share resume India",
     "GenAI developer interested candidates India",
     "machine learning hiring share resume India",
     "LLM developer hiring forward resume India",
     "deep learning engineer hiring resume India",
-    # ── P2: Data Science (3) ──
     "data scientist hiring share resume India",
     "data analyst interested candidates India",
-    "data analytics hiring share resume India",
-    # ── P3: Python / Django / FastAPI (3) ──
+    # ── P2: Python / Django / FastAPI (3) ──
     "hiring Python developer share resume India",
     "Django developer interested candidates India",
     "FastAPI developer interested candidates India",
+    # ── P3: DevOps / Cloud (2) ──
+    "DevOps engineer hiring share resume India",
+    "cloud engineer interested candidates India",
+    # ── P4: Full Stack (3) ──
+    "full stack developer hiring resume India",
+    "full stack engineer interested candidates India",
+    "MERN stack developer hiring India",
     # ── Broad catch-all (2) ──
     "hiring developer interested candidates India",
     "hiring engineer share resume email India",
@@ -92,32 +97,27 @@ SEARCH_QUERIES = INDIA_QUERIES + GLOBAL_QUERIES
 
 # ── Saved queries (not active, add back when needed) ──
 _EXTRA_INDIA_QUERIES = [
-    # P1 AI extra
-    # (none removed — all 5 kept)
-    # P2 Data Science extra
+    # P1 Data Science extra
     "data science hiring send CV India",
-    # P4 DevOps
-    "DevOps engineer hiring share resume India",
-    "cloud engineer interested candidates India",
+    "data analytics hiring share resume India",
+    # P3 DevOps extra
     "DevOps developer interested candidates India",
-    # P5 Backend / Full Stack
+    # P4 Backend
     "backend developer hiring share resume India",
     "Node.js developer interested candidates India",
     "backend engineer interested candidates India",
-    "full stack developer hiring resume India",
-    "full stack engineer interested candidates India",
-    # P6 Data Engineering
+    # P5 Data Engineering
     "data engineer hiring send CV India",
     "ETL developer hiring share resume India",
     "data pipeline interested candidates India",
-    # P7 Tester / QA
+    # P6 Tester / QA
     "QA engineer hiring send resume India",
     "selenium tester interested candidates India",
     "automation tester hiring share resume India",
-    # P8 React Native / App
+    # P7 React Native / App
     "React Native developer hiring India",
     "app developer hiring share resume India",
-    # P9 Frontend
+    # P8 Frontend
     "frontend developer hiring resume India",
     "React developer interested candidates India",
     "Angular developer hiring share resume India",
@@ -222,61 +222,59 @@ def _classify_post(text: str) -> tuple[int, str]:
         "content writer", "graphic designer",
     ]
 
-    # Priority order checked top-to-bottom (P1 first → P9 last)
+    # Priority order checked top-to-bottom (P1 first → P4 last)
     role_groups = [
-        # P1: AI/GenAI/ML
+        # P1: AI/GenAI/ML + Data Science/Analytics
         (1, "ai_ml_engineer", [
             "ai engineer", "ai/ml", "genai", "gen ai", "generative ai",
             "ml engineer", "machine learning", "llm", "deep learning",
             "nlp", "computer vision", "ai developer", "prompt engineer",
             "mlops", "langchain", "pytorch", "tensorflow", "rag",
             "agentic ai", "transformer", "huggingface",
-        ]),
-        # P2: Data Science / Analytics
-        (2, "data_scientist", [
             "data scientist", "data science", "data analytics",
             "data analyst",
         ]),
-        # P3: Python Developer
-        (3, "python_developer", [
+        # P2: Python / Django / FastAPI
+        (2, "python_developer", [
             "python developer", "python engineer",
             "python backend",
+            "django", "fastapi", "flask",
         ]),
-        # P4: DevOps / Cloud / SRE
-        (4, "cloud_devops_engineer", [
+        # P3: DevOps / Cloud / SRE
+        (3, "cloud_devops_engineer", [
             "cloud engineer", "devops engineer", "devops", "sre",
             "platform engineer", "infrastructure engineer",
             "site reliability", "kubernetes engineer", "docker engineer",
         ]),
-        # P5: Full Stack / Node.js / Django / FastAPI / Backend
-        (5, "full_stack_developer", [
+        # P4: Full Stack (React/Node.js + Python/Django/FastAPI)
+        (4, "full_stack_developer", [
             "full stack", "fullstack", "full-stack",
             "node.js developer", "nodejs developer", "node developer",
             "express.js", "nestjs",
-            "django", "fastapi", "flask",
+            "mern", "mean stack",
         ]),
-        # P5b: Backend Developer
-        (5, "backend_engineer", [
+        # P4b: Backend Developer
+        (4, "backend_engineer", [
             "backend developer", "backend engineer",
         ]),
-        # P6: Data Engineering / ETL
-        (6, "data_engineer", [
+        # P5: Data Engineering / ETL
+        (5, "data_engineer", [
             "data engineer", "etl developer", "data pipeline",
             "data warehouse", "airflow", "spark engineer",
         ]),
-        # P7: Tester / QA
-        (7, "software_tester_qa", [
+        # P6: Tester / QA
+        (6, "software_tester_qa", [
             "qa engineer", "qa tester", "test engineer", "sdet",
             "automation tester", "software tester", "quality assurance",
             "selenium", "playwright", "testing engineer",
         ]),
-        # P8: App Dev (React Native)
-        (8, "react_native_developer", [
+        # P7: App Dev (React Native)
+        (7, "react_native_developer", [
             "react native", "react-native",
             "app developer", "app development",
         ]),
-        # P9: Frontend
-        (9, "frontend_developer", [
+        # P8: Frontend
+        (8, "frontend_developer", [
             "frontend developer", "frontend engineer", "front end developer",
             "react developer", "angular developer", "vue developer",
             "ui developer", "next.js developer", "nextjs developer",

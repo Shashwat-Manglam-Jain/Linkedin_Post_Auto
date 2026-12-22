@@ -324,12 +324,22 @@ async def _save_cookies(page: Page):
 
 
 async def _login_with_cookies(page: Page, cookies_json: str) -> bool:
-    """Load cookies and check if they give access to feed."""
+    """Load cookies and check if they give access to feed.
+
+    Accepts either full Playwright JSON cookie array or just the li_at token value.
+    """
     if not cookies_json:
         return False
     try:
         await page.context.clear_cookies()
-        cookies = json.loads(cookies_json)
+        raw = cookies_json.strip()
+        if raw.startswith("["):
+            cookies = json.loads(raw)
+        else:
+            cookies = [
+                {"name": "li_at", "value": raw, "domain": ".linkedin.com", "path": "/"},
+                {"name": "JSESSIONID", "value": "ajax:0", "domain": ".linkedin.com", "path": "/"},
+            ]
         await page.context.add_cookies(cookies)
     except Exception:
         return False
@@ -442,7 +452,17 @@ async def _ensure_logged_in(page: Page) -> bool:
         except Exception:
             pass
 
-    # Fall back to credentials
+    # In CI, credential login never works (LinkedIn blocks datacenter IPs)
+    if os.getenv("GITHUB_ACTIONS"):
+        logger.error(
+            "LINKEDIN_COOKIES expired and credential login does not work in CI. "
+            "Update the LINKEDIN_COOKIES secret: log into LinkedIn in your browser → "
+            "DevTools → Application → Cookies → linkedin.com → copy the 'li_at' "
+            "cookie value → paste it as the LINKEDIN_COOKIES secret in GitHub."
+        )
+        return False
+
+    # Fall back to credentials (local only)
     await page.context.clear_cookies()
     return await _login_with_credentials(page, email, password)
 

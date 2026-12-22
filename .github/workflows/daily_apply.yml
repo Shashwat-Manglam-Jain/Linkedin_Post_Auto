@@ -50,6 +50,13 @@ jobs:
           key: sent-emails-${{ github.run_id }}
           restore-keys: sent-emails-
 
+      - name: Restore LinkedIn cookies
+        uses: actions/cache@v4
+        with:
+          path: data/linkedin_cookies.json
+          key: linkedin-cookies-${{ github.run_id }}
+          restore-keys: linkedin-cookies-
+
       - name: Run pipeline
         env:
           LINKEDIN_EMAIL: ${{ secrets.LINKEDIN_EMAIL }}
@@ -85,7 +92,14 @@ jobs:
           path: data/sent_emails.json
           key: sent-emails-${{ github.run_id }}
 
-      - name: Commit sent emails DB
+      - name: Save LinkedIn cookies
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data/linkedin_cookies.json
+          key: linkedin-cookies-${{ github.run_id }}
+
+      - name: Commit data files
         if: always()
         run: |
           git config user.name "github-actions[bot]"

@@ -370,7 +370,8 @@ async def _login_with_credentials(page: Page, email: str, password: str) -> bool
 
     try:
         await page.goto("https://www.linkedin.com/login", wait_until="domcontentloaded", timeout=60000)
-    except Exception:
+    except Exception as e:
+        logger.error("Failed to load login page: %s", str(e)[:80])
         return False
 
     login_sel = 'input[type="email"]:visible, #username:visible, input[name="session_key"]:visible'

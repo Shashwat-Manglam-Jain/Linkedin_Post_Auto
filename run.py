@@ -18,6 +18,7 @@ Usage:
 """
 
 import asyncio
+import os
 import random
 import logging
 import sys
@@ -220,8 +221,9 @@ async def run_pipeline(dry_run: bool = False, scrape_only: bool = False):
     logger.info("=" * 60)
     logger.info("LinkedIn Post Pipeline — %s",
                 datetime.now(IST).strftime("%Y-%m-%d %H:%M IST"))
-    logger.info("Mode: %s | Dry run: %s", MODE.upper(), dry_run)
-    logger.info("India (P1-P9 priority) + Global/Remote (all P1)")
+    global_mode = os.getenv("GLOBAL_MODE", "false").strip().lower() == "true"
+    region = "GLOBAL/Remote" if global_mode else "INDIA"
+    logger.info("Mode: %s | Region: %s | Dry run: %s", MODE.upper(), region, dry_run)
     logger.info("=" * 60)
 
     # Step 1: Scrape LinkedIn posts for emails

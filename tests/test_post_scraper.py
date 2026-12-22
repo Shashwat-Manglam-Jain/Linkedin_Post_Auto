@@ -13,9 +13,9 @@ from post_scraper import (
     _extract_company_from_text,
     _split_posts,
     _is_remote_or_freelance,
+    _get_active_queries,
     INDIA_QUERIES,
     GLOBAL_QUERIES,
-    SEARCH_QUERIES,
 )
 
 
@@ -373,13 +373,15 @@ class TestRemoteFreelanceFilter:
     def test_case_insensitive(self):
         assert _is_remote_or_freelance("REMOTE AI ENGINEER NEEDED")
 
-    def test_query_count_in_range(self):
-        assert 25 <= len(SEARCH_QUERIES) <= 50, f"Expected 25-50 queries, got {len(SEARCH_QUERIES)}"
+    def test_india_query_count(self):
+        assert 30 <= len(INDIA_QUERIES) <= 45, f"Expected 30-45 India queries, got {len(INDIA_QUERIES)}"
+
+    def test_global_query_count(self):
+        assert 40 <= len(GLOBAL_QUERIES) <= 60, f"Expected 40-60 Global queries, got {len(GLOBAL_QUERIES)}"
 
     def test_india_and_global_queries_exist(self):
         assert len(INDIA_QUERIES) > 0
         assert len(GLOBAL_QUERIES) > 0
-        assert len(SEARCH_QUERIES) == len(INDIA_QUERIES) + len(GLOBAL_QUERIES)
 
     def test_india_queries_have_india(self):
         for q in INDIA_QUERIES:
@@ -389,12 +391,38 @@ class TestRemoteFreelanceFilter:
         for q in GLOBAL_QUERIES:
             assert "india" not in q.lower(), f"Global query has India: {q}"
 
-    def test_all_queries_are_strings(self):
-        for q in SEARCH_QUERIES:
+    def test_all_india_queries_are_strings(self):
+        for q in INDIA_QUERIES:
             assert isinstance(q, str) and len(q) > 10
 
-    def test_no_duplicate_queries(self):
-        assert len(set(SEARCH_QUERIES)) == len(SEARCH_QUERIES)
+    def test_all_global_queries_are_strings(self):
+        for q in GLOBAL_QUERIES:
+            assert isinstance(q, str) and len(q) > 10
+
+    def test_no_duplicate_india_queries(self):
+        assert len(set(INDIA_QUERIES)) == len(INDIA_QUERIES)
+
+    def test_no_duplicate_global_queries(self):
+        assert len(set(GLOBAL_QUERIES)) == len(GLOBAL_QUERIES)
+
+    def test_global_mode_toggle(self):
+        import os
+        os.environ["GLOBAL_MODE"] = "true"
+        queries, is_global = _get_active_queries()
+        assert is_global is True
+        assert queries is GLOBAL_QUERIES
+        os.environ["GLOBAL_MODE"] = "false"
+        queries, is_global = _get_active_queries()
+        assert is_global is False
+        assert queries is INDIA_QUERIES
+        del os.environ["GLOBAL_MODE"]
+
+    def test_default_mode_is_india(self):
+        import os
+        os.environ.pop("GLOBAL_MODE", None)
+        queries, is_global = _get_active_queries()
+        assert is_global is False
+        assert queries is INDIA_QUERIES
 
     def test_detects_distributed(self):
         assert _is_remote_or_freelance("Join our distributed team as AI engineer")

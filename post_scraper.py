@@ -37,8 +37,13 @@ SKIP_EMAIL_PREFIXES = {
     "mailer-daemon", "donotreply", "bounces", "devnull",
 }
 
+# ── GLOBAL_MODE toggle ──────────────────────────────────────────────
+# Set GLOBAL_MODE=true  → run only Global/Remote/Freelance queries (~50)
+# Set GLOBAL_MODE=false → run only India queries (~36)
+# Controlled via GitHub Actions variable vars.GLOBAL_MODE
+
 INDIA_QUERIES = [
-    # ── P1: AI / GenAI / ML / Data Science (7) ──
+    # ── P1: AI / GenAI / ML / Data Science (9) ──
     "AI engineer hiring share resume India",
     "GenAI developer interested candidates India",
     "machine learning hiring share resume India",
@@ -46,134 +51,121 @@ INDIA_QUERIES = [
     "deep learning engineer hiring resume India",
     "data scientist hiring share resume India",
     "data analyst interested candidates India",
+    "data science hiring send CV India",
+    "data analytics hiring share resume India",
     # ── P2: Python / Django / FastAPI (3) ──
     "hiring Python developer share resume India",
     "Django developer interested candidates India",
     "FastAPI developer interested candidates India",
-    # ── P3: DevOps / Cloud (2) ──
+    # ── P3: DevOps / Cloud (3) ──
     "DevOps engineer hiring share resume India",
     "cloud engineer interested candidates India",
-    # ── P4: Full Stack (3) ──
+    "DevOps developer interested candidates India",
+    # ── P4: Full Stack / Backend (6) ──
     "full stack developer hiring resume India",
     "full stack engineer interested candidates India",
     "MERN stack developer hiring India",
-    # ── Broad catch-all (2) ──
-    "hiring developer interested candidates India",
-    "hiring engineer share resume email India",
-]
-
-GLOBAL_QUERIES = [
-    # ── AI / GenAI / ML (4) ──
-    "remote AI engineer share resume email",
-    "remote GenAI developer share resume",
-    "remote ML engineer forward resume",
-    "remote LLM developer hiring resume",
-    # ── Data Science (3) ──
-    "remote data scientist share resume",
-    "remote data analyst forward resume email",
-    "data science remote hiring share resume",
-    # ── Python (3) ──
-    "remote Python developer share resume",
-    "remote Django developer share resume",
-    "remote FastAPI developer share resume",
-    # ── Backend (2) ──
-    "remote backend developer forward resume",
-    "remote Node.js developer share resume",
-    # ── Frontend (2) ──
-    "remote frontend developer share resume",
-    "remote React developer send CV email",
-    # ── Full Stack (2) ──
-    "remote full stack developer share resume",
-    "remote MERN developer share resume",
-    # ── DevOps (2) ──
-    "remote DevOps engineer forward resume",
-    "remote cloud engineer share resume email",
-    # ── Broad catch-all (2) ──
-    "remote developer share resume hiring email",
-    "remote engineer hiring forward resume email",
-]
-
-SEARCH_QUERIES = INDIA_QUERIES + GLOBAL_QUERIES
-
-# ── Saved queries (not active, add back when needed) ──
-_EXTRA_INDIA_QUERIES = [
-    # P1 Data Science extra
-    "data science hiring send CV India",
-    "data analytics hiring share resume India",
-    # P3 DevOps extra
-    "DevOps developer interested candidates India",
-    # P4 Backend
     "backend developer hiring share resume India",
     "Node.js developer interested candidates India",
     "backend engineer interested candidates India",
-    # P5 Data Engineering
+    # ── P5: Data Engineering (3) ──
     "data engineer hiring send CV India",
     "ETL developer hiring share resume India",
     "data pipeline interested candidates India",
-    # P6 Tester / QA
+    # ── P6: Tester / QA (3) ──
     "QA engineer hiring send resume India",
     "selenium tester interested candidates India",
     "automation tester hiring share resume India",
-    # P7 React Native / App
+    # ── P7: React Native / App (2) ──
     "React Native developer hiring India",
     "app developer hiring share resume India",
-    # P8 Frontend
+    # ── P8: Frontend (3) ──
     "frontend developer hiring resume India",
     "React developer interested candidates India",
     "Angular developer hiring share resume India",
-    # Broad
+    # ── Broad catch-all (4) ──
+    "hiring developer interested candidates India",
+    "hiring engineer share resume email India",
     "hiring developer forward resume India",
     "Python engineer hiring forward resume India",
 ]
 
-_EXTRA_GLOBAL_QUERIES = [
-    # AI extra
+GLOBAL_QUERIES = [
+    # ── AI / GenAI / ML (7) ──
+    "remote AI engineer share resume email",
+    "remote GenAI developer share resume",
+    "remote ML engineer forward resume",
+    "remote LLM developer hiring resume",
     "AI engineer work from home share resume",
     "remote deep learning engineer share resume",
     "remote NLP engineer send CV email",
-    # Data Science extra
+    # ── Data Science (5) ──
+    "remote data scientist share resume",
+    "remote data analyst forward resume email",
+    "data science remote hiring share resume",
     "hiring data scientist remote share resume",
     "remote data analyst share resume email",
-    # Data Engineering
+    # ── Data Engineering (5) ──
     "remote data engineer send CV email",
     "data engineer work from home share resume",
     "remote ETL developer forward resume",
     "data pipeline remote hiring resume",
     "remote data warehouse engineer share resume",
-    # Python extra
+    # ── Python (6) ──
+    "remote Python developer share resume",
+    "remote Django developer share resume",
+    "remote FastAPI developer share resume",
     "Python developer work from home resume",
     "Python backend remote hiring share resume",
     "remote Python engineer send CV email",
-    # Backend extra
+    # ── Backend (4) ──
+    "remote backend developer forward resume",
+    "remote Node.js developer share resume",
     "backend developer work from home email",
     "remote backend engineer send CV email",
-    # Frontend extra
+    # ── Frontend (5) ──
+    "remote frontend developer share resume",
+    "remote React developer send CV email",
     "frontend developer work from home resume",
     "remote Angular developer share resume",
     "remote Vue developer share resume",
-    # Full Stack extra
+    # ── Full Stack (4) ──
+    "remote full stack developer share resume",
+    "remote MERN developer share resume",
     "remote fullstack developer send CV email",
     "full stack work from home hiring resume",
-    # DevOps extra
+    # ── DevOps (5) ──
+    "remote DevOps engineer forward resume",
+    "remote cloud engineer share resume email",
     "DevOps engineer work from home resume",
     "remote DevOps developer send CV",
     "remote AWS engineer share resume email",
-    # Tester / QA
+    # ── Tester / QA (5) ──
     "remote tester QA hiring share resume",
     "remote QA engineer send CV email",
     "remote automation tester share resume",
     "remote selenium playwright tester resume",
     "remote test engineer share resume email",
-    # React Native / App
+    # ── React Native / App (4) ──
     "remote React Native developer resume",
     "React Native developer work from home",
     "remote app developer share resume email",
     "remote app developer forward resume email",
-    # Broad extra
+    # ── Broad catch-all (5) ──
+    "remote developer share resume hiring email",
+    "remote engineer hiring forward resume email",
     "work from home developer send CV email",
     "remote hiring developer send resume email",
     "WFH developer hiring share resume email",
 ]
+
+
+def _get_active_queries() -> tuple[list[str], bool]:
+    """Return (queries, is_global) based on GLOBAL_MODE env var."""
+    mode = os.getenv("GLOBAL_MODE", "false").strip().lower()
+    if mode == "true":
+        return GLOBAL_QUERIES, True
+    return INDIA_QUERIES, False
 
 REMOTE_FREELANCE_KW = [
     "remote", "freelance", "freelancer", "contract", "contractor",
@@ -570,9 +562,17 @@ async def scrape_linkedin_posts() -> tuple[list[dict], bool]:
     Main entry point. Logs into LinkedIn, searches for hiring posts,
     extracts emails, classifies by priority, deduplicates.
 
+    Uses GLOBAL_MODE env var to pick query set:
+      GLOBAL_MODE=true  → Global/Remote/Freelance queries (~55)
+      GLOBAL_MODE=false → India queries (~36)
+
     Returns (results, session_ok). session_ok=False means cookie expired
     mid-scrape — caller should send partial results but mark pipeline as failed.
     """
+    queries, is_global = _get_active_queries()
+    label = "GLOBAL" if is_global else "INDIA"
+    logger.info("Search mode: %s (%d queries)", label, len(queries))
+
     all_results: list[dict] = []
     session_ok = True
 
@@ -590,12 +590,9 @@ async def scrape_linkedin_posts() -> tuple[list[dict], bool]:
                 logger.error("Could not log into LinkedIn. Aborting scrape.")
                 return [], False
 
-            global_start = len(INDIA_QUERIES)
             consecutive_failures = 0
-            for i, query in enumerate(SEARCH_QUERIES):
-                is_global = i >= global_start
-                label = "GLOBAL" if is_global else "INDIA"
-                logger.info("[%d/%d] [%s] Searching: %s", i + 1, len(SEARCH_QUERIES), label, query[:50])
+            for i, query in enumerate(queries):
+                logger.info("[%d/%d] [%s] Searching: %s", i + 1, len(queries), label, query[:50])
                 try:
                     results = await _search_posts(page, query, global_query=is_global)
                 except SessionExpiredError as e:

@@ -350,8 +350,17 @@ async def _login(page: Page) -> bool:
         return False
 
     logger.info("Logging into LinkedIn as %s...", email)
-    await page.goto("https://www.linkedin.com/login", wait_until="networkidle", timeout=60000)
-    await asyncio.sleep(random.uniform(3, 5))
+    await page.goto("https://www.linkedin.com/login", wait_until="domcontentloaded", timeout=60000)
+
+    # Poll: wait for login form OR redirect to feed (cookies valid)
+    for _ in range(20):
+        await asyncio.sleep(1)
+        if "/feed" in page.url or "/search" in page.url:
+            logger.info("Already logged in (redirected to feed)")
+            await _save_cookies(page)
+            return True
+        if await page.locator('input[type="email"]:visible').count() > 0:
+            break
 
     if "/feed" in page.url or "/search" in page.url:
         logger.info("Already logged in (redirected to feed)")
@@ -359,15 +368,7 @@ async def _login(page: Page) -> bool:
         return True
 
     email_input = page.locator('input[type="email"]:visible')
-    try:
-        await email_input.fill(email, timeout=10000)
-    except Exception:
-        await asyncio.sleep(2)
-        if "/feed" in page.url or "/search" in page.url:
-            logger.info("Already logged in (redirected during login)")
-            await _save_cookies(page)
-            return True
-        raise
+    await email_input.fill(email)
     await asyncio.sleep(random.uniform(0.5, 1))
     password_input = page.locator('input[type="password"]:visible')
     await password_input.fill(password)
@@ -401,11 +402,17 @@ async def _ensure_logged_in(page: Page) -> bool:
     has_cookies = await _load_cookies(page.context)
 
     if has_cookies:
-        await page.goto("https://www.linkedin.com/feed/", wait_until="networkidle", timeout=60000)
-        await asyncio.sleep(random.uniform(3, 5))
-        if "/feed" in page.url:
-            logger.info("Already logged in via saved cookies")
-            return True
+        await page.goto("https://www.linkedin.com/feed/", wait_until="domcontentloaded", timeout=60000)
+        # Poll up to 10s for cookies to be validated and page to settle
+        for i in range(10):
+            await asyncio.sleep(1)
+            url = page.url
+            if "/login" in url or "/checkpoint" in url:
+                logger.info("Cookies expired — redirected to login")
+                break
+            if "/feed" in url and i >= 2:
+                logger.info("Already logged in via saved cookies")
+                return True
 
     return await _login(page)
 

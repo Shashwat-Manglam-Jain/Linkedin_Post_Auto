@@ -136,8 +136,8 @@ function updateEmailList() {
   emailListEl.innerHTML = collectedEmails
     .map((e) => {
       const st = emailStatuses[e] || "new";
-      const tagClass = st === "skip" ? "skip" : st === "sent" ? "sent" : st === "fail" ? "fail" : "new";
-      const tagText = st === "skip" ? "30d skip" : st === "sent" ? "sent" : st === "fail" ? "failed" : "new";
+      const tagClass = st === "skip" ? "skip" : st === "invalid" ? "invalid" : st === "sent" ? "sent" : st === "fail" ? "fail" : "new";
+      const tagText = st === "skip" ? "30d skip" : st === "invalid" ? "invalid" : st === "sent" ? "sent" : st === "fail" ? "failed" : "new";
       return `<div class="email-item"><span>${e}</span><span class="tag ${tagClass}">${tagText}</span></div>`;
     })
     .join("");
@@ -348,6 +348,31 @@ sendBtn.addEventListener("click", async () => {
       continue;
     }
 
+    // Verify email before sending
+    sendProgress.textContent = `Verifying ${i + 1}/${candidates.length}: ${email}`;
+    sendProgress.classList.add("show");
+
+    try {
+      const vResp = await fetch(`${API_URL}/validate-email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, skip_smtp: true }),
+      });
+      const vData = await vResp.json();
+      const score = vData.score || 0;
+      const valid = vData.valid !== false && score >= 50;
+
+      if (!valid) {
+        emailStatuses[email] = "invalid";
+        skipCount++;
+        updateEmailList();
+        updateStats();
+        continue;
+      }
+    } catch {
+      // Verification failed — send anyway (fail-open)
+    }
+
     // Save to DB NOW before sending (parallel-safe)
     await saveToLocalDB(email, roleKey);
 
@@ -355,7 +380,6 @@ sendBtn.addEventListener("click", async () => {
     counter++;
 
     sendProgress.textContent = `Sending ${i + 1}/${candidates.length}: ${email} (${template})`;
-    sendProgress.classList.add("show");
 
     try {
       const form = new URLSearchParams();

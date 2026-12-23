@@ -433,16 +433,24 @@ sendBtn.addEventListener("click", async () => {
         method: "POST",
         body: form,
       });
-      const result = await resp.json();
 
-      if (result.status === "queued" || result.status === "sent") {
-        emailStatuses[email] = "sent";
-        sentCount++;
-      } else {
+      if (!resp.ok) {
+        const err = await resp.text();
+        console.error(`Send failed for ${email}:`, err);
         emailStatuses[email] = "fail";
         failCount++;
+      } else {
+        const result = await resp.json();
+        if (result.status === "sent" || result.status === "queued") {
+          emailStatuses[email] = "sent";
+          sentCount++;
+        } else {
+          emailStatuses[email] = "fail";
+          failCount++;
+        }
       }
-    } catch {
+    } catch (e) {
+      console.error(`Send error for ${email}:`, e);
       emailStatuses[email] = "fail";
       failCount++;
     }

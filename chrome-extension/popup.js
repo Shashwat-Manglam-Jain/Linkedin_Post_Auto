@@ -19,6 +19,7 @@ const statSent = document.getElementById("statSent");
 const syncStatus = document.getElementById("syncStatus");
 const progressBar = document.getElementById("progressBar");
 const progressFill = document.getElementById("progressFill");
+const validateToggle = document.getElementById("validateToggle");
 
 const API_URL = "https://mail-resume.vercel.app";
 const GITHUB_DB_URL = "https://raw.githubusercontent.com/Shashwat-Manglam-Jain/Linkedin_Post_Auto/main/data/sent_emails.json";
@@ -67,6 +68,14 @@ async function getTemplateCounter() {
 async function setTemplateCounter(val) {
   await chrome.storage.local.set({ templateCounter: val });
 }
+
+// Load saved validate toggle state (default: true)
+chrome.storage.local.get("validateEmails", (data) => {
+  validateToggle.checked = data.validateEmails !== false;
+});
+validateToggle.addEventListener("change", () => {
+  chrome.storage.local.set({ validateEmails: validateToggle.checked });
+});
 
 async function syncGitHubDB() {
   try {
@@ -376,6 +385,32 @@ sendBtn.addEventListener("click", async () => {
       continue;
     }
 
+    const shouldValidate = validateToggle.checked;
+
+    // Verify email if validation is enabled
+    if (shouldValidate) {
+      sendProgress.textContent = `Verifying ${i + 1}/${candidates.length}: ${email}`;
+      sendProgress.classList.add("show");
+      try {
+        const vResp = await fetch(`${API_URL}/validate-email`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, skip_smtp: true }),
+        });
+        const vData = await vResp.json();
+        const score = vData.score ?? 0;
+        if (score < 50) {
+          emailStatuses[email] = "invalid";
+          skipCount++;
+          updateEmailList();
+          updateStats();
+          continue;
+        }
+      } catch {
+        // Verification API failed — send anyway
+      }
+    }
+
     // Save to DB NOW before sending (parallel-safe)
     await saveToLocalDB(email, roleKey);
 
@@ -392,7 +427,7 @@ sendBtn.addEventListener("click", async () => {
       form.append("experience_years", "1");
       form.append("hr_name", "");
       form.append("company_name", "");
-      form.append("skip_validation", "true");
+      form.append("skip_validation", shouldValidate ? "false" : "true");
 
       const resp = await fetch(`${API_URL}/send-direct`, {
         method: "POST",

@@ -99,6 +99,39 @@
       margin-bottom: 10px;
     }
     .send-section select:focus { border-color: #0a66c2; }
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .toggle-label { font-size: 12px; color: #444; }
+    .switch {
+      position: relative;
+      width: 36px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #ccc;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .slider::before {
+      content: '';
+      position: absolute;
+      width: 14px; height: 14px;
+      left: 3px; bottom: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: 0.3s;
+    }
+    .switch input:checked + .slider { background: #057642; }
+    .switch input:checked + .slider::before { transform: translateX(16px); }
     #sendBtn {
       width: 100%;
       padding: 11px;
@@ -275,6 +308,13 @@
       <option value="frontend_developer">Frontend Developer</option>
       <option value="software_engineer">Software Engineer</option>
     </select>
+    <div class="toggle-row">
+      <label class="toggle-label" for="validateToggle">Verify emails before sending</label>
+      <label class="switch">
+        <input type="checkbox" id="validateToggle" checked>
+        <span class="slider"></span>
+      </label>
+    </div>
     <button id="sendBtn">Send All Emails</button>
     <div class="send-info">
       Round-robin templates. Skips emails sent in last 30 days (same role).

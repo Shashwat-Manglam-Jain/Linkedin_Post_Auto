@@ -152,7 +152,7 @@ async function renderEmails(emails) {
   emptyEl.style.display = "none";
   countEl.style.display = "block";
   const newCount = emails.filter((e) => emailStatuses[e] !== "skip").length;
-  countEl.innerHTML = `${emails.length} <span>emails found</span> · ${newCount} <span>new</span>`;
+  countEl.innerHTML = `${emails.length} <span>emails found | ${newCount} new</span>`;
   copyBtn.disabled = false;
   sendSection.classList.add("show");
   updateEmailList();

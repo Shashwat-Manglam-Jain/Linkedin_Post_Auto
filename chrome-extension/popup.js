@@ -1,13 +1,60 @@
 const startBtn = document.getElementById("startBtn");
 const stopBtn = document.getElementById("stopBtn");
 const copyBtn = document.getElementById("copyBtn");
+const sendBtn = document.getElementById("sendBtn");
+const roleSelect = document.getElementById("roleSelect");
 const statusEl = document.getElementById("status");
 const countEl = document.getElementById("count");
 const emailListEl = document.getElementById("emailList");
 const emptyEl = document.getElementById("empty");
 const copiedMsg = document.getElementById("copiedMsg");
+const sendSection = document.getElementById("sendSection");
+const sendProgress = document.getElementById("sendProgress");
+const statsEl = document.getElementById("stats");
+const statNew = document.getElementById("statNew");
+const statSkip = document.getElementById("statSkip");
+const statSent = document.getElementById("statSent");
+
+const API_URL = "https://mail-resume.vercel.app";
+const TEMPLATES = ["highlights", "professional", "key_highlights", "linkedin_inquiry", "direct"];
+const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
 
 let collectedEmails = [];
+let emailStatuses = {};
+
+// ── Local DB (chrome.storage.local) ─────────────────────────────────
+
+async function getLocalDB() {
+  const data = await chrome.storage.local.get("sentEmails");
+  return data.sentEmails || {};
+}
+
+async function saveToLocalDB(email, roleKey) {
+  const db = await getLocalDB();
+  db[email] = { role: roleKey, date: new Date().toISOString() };
+  await chrome.storage.local.set({ sentEmails: db });
+}
+
+async function checkEmail(email, roleKey) {
+  const db = await getLocalDB();
+  const entry = db[email];
+  if (!entry) return "new";
+  const age = Date.now() - new Date(entry.date).getTime();
+  if (age >= THIRTY_DAYS) return "new";
+  if (entry.role === roleKey) return "skip";
+  return "new";
+}
+
+async function getTemplateCounter() {
+  const data = await chrome.storage.local.get("templateCounter");
+  return data.templateCounter || 0;
+}
+
+async function setTemplateCounter(val) {
+  await chrome.storage.local.set({ templateCounter: val });
+}
+
+// ── Rendering ───────────────────────────────────────────────────────
 
 function renderEmails(emails) {
   collectedEmails = emails;
@@ -16,16 +63,44 @@ function renderEmails(emails) {
     countEl.style.display = "none";
     emailListEl.innerHTML = "";
     copyBtn.disabled = true;
+    sendSection.classList.remove("show");
+    statsEl.classList.remove("show");
     return;
   }
   emptyEl.style.display = "none";
   countEl.style.display = "block";
   countEl.innerHTML = `${emails.length} <span>emails found</span>`;
   copyBtn.disabled = false;
-  emailListEl.innerHTML = emails
-    .map((e) => `<div class="email-item">${e}</div>`)
+  sendSection.classList.add("show");
+  updateEmailList();
+}
+
+function updateEmailList() {
+  emailListEl.innerHTML = collectedEmails
+    .map((e) => {
+      const st = emailStatuses[e] || "new";
+      const tagClass = st === "skip" ? "skip" : st === "sent" ? "sent" : st === "fail" ? "fail" : "new";
+      const tagText = st === "skip" ? "30d skip" : st === "sent" ? "sent" : st === "fail" ? "failed" : "new";
+      return `<div class="email-item"><span>${e}</span><span class="tag ${tagClass}">${tagText}</span></div>`;
+    })
     .join("");
 }
+
+function updateStats() {
+  let n = 0, s = 0, sent = 0;
+  for (const e of collectedEmails) {
+    const st = emailStatuses[e] || "new";
+    if (st === "new") n++;
+    else if (st === "skip") s++;
+    else if (st === "sent") sent++;
+  }
+  statNew.textContent = n;
+  statSkip.textContent = s;
+  statSent.textContent = sent;
+  statsEl.classList.add("show");
+}
+
+// ── Tab / Content Script ────────────────────────────────────────────
 
 async function getActiveTab() {
   const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -57,14 +132,13 @@ async function ensureContentScript(tab) {
 function sendMsg(tabId, msg) {
   return new Promise((resolve) => {
     chrome.tabs.sendMessage(tabId, msg, (resp) => {
-      if (chrome.runtime.lastError) {
-        resolve(null);
-      } else {
-        resolve(resp);
-      }
+      if (chrome.runtime.lastError) resolve(null);
+      else resolve(resp);
     });
   });
 }
+
+// ── Scroll ──────────────────────────────────────────────────────────
 
 let activeTabId = null;
 
@@ -75,7 +149,6 @@ startBtn.addEventListener("click", async () => {
     statusEl.className = "status";
     return;
   }
-
   if (tab.url.startsWith("chrome://") || tab.url.startsWith("chrome-extension://") || tab.url.startsWith("about:")) {
     statusEl.textContent = "Cannot run on browser internal pages";
     statusEl.className = "status";
@@ -90,6 +163,7 @@ startBtn.addEventListener("click", async () => {
     return;
   }
 
+  emailStatuses = {};
   startBtn.disabled = true;
   stopBtn.disabled = false;
   statusEl.textContent = "Scrolling & scanning...";
@@ -106,11 +180,8 @@ startBtn.addEventListener("click", async () => {
 
   const poll = setInterval(async () => {
     const r = await sendMsg(activeTabId, { type: "GET_EMAILS" });
-    if (r && r.emails) {
-      renderEmails(r.emails);
-    }
+    if (r && r.emails) renderEmails(r.emails);
   }, 3000);
-
   stopBtn._poll = poll;
 });
 
@@ -118,9 +189,7 @@ stopBtn.addEventListener("click", async () => {
   if (stopBtn._poll) clearInterval(stopBtn._poll);
   if (activeTabId) {
     const resp = await sendMsg(activeTabId, { type: "STOP_SCROLL" });
-    if (resp && resp.emails) {
-      renderEmails(resp.emails);
-    }
+    if (resp && resp.emails) renderEmails(resp.emails);
   }
   startBtn.disabled = false;
   stopBtn.disabled = true;
@@ -128,14 +197,108 @@ stopBtn.addEventListener("click", async () => {
   statusEl.className = "status";
 });
 
+// ── Copy ────────────────────────────────────────────────────────────
+
 copyBtn.addEventListener("click", () => {
   if (collectedEmails.length === 0) return;
-  const text = collectedEmails.join("\n");
-  navigator.clipboard.writeText(text).then(() => {
+  navigator.clipboard.writeText(collectedEmails.join("\n")).then(() => {
     copiedMsg.classList.add("show");
     setTimeout(() => copiedMsg.classList.remove("show"), 2000);
   });
 });
+
+// ── Send All ────────────────────────────────────────────────────────
+
+sendBtn.addEventListener("click", async () => {
+  if (collectedEmails.length === 0) return;
+
+  const roleKey = roleSelect.value;
+  sendBtn.disabled = true;
+  startBtn.disabled = true;
+
+  // Step 1: Check all emails against local DB
+  const toSend = [];
+  for (const email of collectedEmails) {
+    const status = await checkEmail(email, roleKey);
+    if (status === "skip") {
+      emailStatuses[email] = "skip";
+    } else {
+      emailStatuses[email] = "new";
+      toSend.push(email);
+    }
+  }
+  updateEmailList();
+  updateStats();
+
+  if (toSend.length === 0) {
+    sendProgress.textContent = "All emails already sent in last 30 days for this role.";
+    sendProgress.classList.add("show");
+    sendBtn.disabled = false;
+    startBtn.disabled = false;
+    return;
+  }
+
+  // Step 2: Save all to local DB BEFORE sending
+  for (const email of toSend) {
+    await saveToLocalDB(email, roleKey);
+  }
+
+  // Step 3: Send with round-robin templates
+  let counter = await getTemplateCounter();
+  let sentCount = 0;
+  let failCount = 0;
+
+  for (let i = 0; i < toSend.length; i++) {
+    const email = toSend[i];
+    const template = TEMPLATES[counter % TEMPLATES.length];
+    counter++;
+
+    sendProgress.textContent = `Sending ${i + 1}/${toSend.length}: ${email} (${template})`;
+    sendProgress.classList.add("show");
+
+    try {
+      const form = new URLSearchParams();
+      form.append("to_email", email);
+      form.append("role_key", roleKey);
+      form.append("template_style", template);
+      form.append("experience_years", "1");
+      form.append("hr_name", "");
+      form.append("company_name", "");
+
+      const resp = await fetch(`${API_URL}/send-direct`, {
+        method: "POST",
+        body: form,
+      });
+      const result = await resp.json();
+
+      if (result.status === "queued" || result.status === "sent") {
+        emailStatuses[email] = "sent";
+        sentCount++;
+      } else {
+        emailStatuses[email] = "fail";
+        failCount++;
+      }
+    } catch {
+      emailStatuses[email] = "fail";
+      failCount++;
+    }
+
+    updateEmailList();
+    updateStats();
+
+    if (i < toSend.length - 1) {
+      await delay(2000 + Math.random() * 3000);
+    }
+  }
+
+  await setTemplateCounter(counter);
+
+  sendProgress.textContent = `Done! Sent: ${sentCount} | Failed: ${failCount} | Skipped: ${collectedEmails.length - toSend.length}`;
+  sendBtn.disabled = false;
+  startBtn.disabled = false;
+});
+
+// ── Scroll Done listener ────────────────────────────────────────────
 
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg.type === "SCROLL_DONE") {
@@ -148,6 +311,8 @@ chrome.runtime.onMessage.addListener((msg) => {
   }
 });
 
+// ── Init: load any existing emails ──────────────────────────────────
+
 (async () => {
   const tab = await getActiveTab();
   if (!tab || !tab.url) return;
@@ -156,7 +321,5 @@ chrome.runtime.onMessage.addListener((msg) => {
   const injected = await ensureContentScript(tab);
   if (!injected) return;
   const resp = await sendMsg(tab.id, { type: "GET_EMAILS" });
-  if (resp && resp.emails) {
-    renderEmails(resp.emails);
-  }
+  if (resp && resp.emails) renderEmails(resp.emails);
 })();

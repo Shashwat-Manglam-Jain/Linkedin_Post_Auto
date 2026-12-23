@@ -38,7 +38,6 @@ function extractEmails() {
   const seen = new Set();
   const valid = [];
 
-  // Read full text from post containers — includes hidden/truncated content
   const posts = document.querySelectorAll(
     '[data-testid="expandable-text-box"], [data-view-name="feed-commentary"]'
   );
@@ -47,7 +46,6 @@ function extractEmails() {
     allText += " " + el.textContent;
   });
 
-  // Fallback: also scan full page text in case selectors miss something
   allText += " " + (document.body.innerText || "");
 
   const raw = allText.match(EMAIL_RE) || [];
@@ -61,59 +59,93 @@ function extractEmails() {
   return valid;
 }
 
+function rand(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
 let scrolling = false;
-let scrollInterval = null;
+let scrollAbort = null;
+
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
 
 function stopScrolling() {
   scrolling = false;
-  if (scrollInterval) {
-    clearInterval(scrollInterval);
-    scrollInterval = null;
-  }
+  if (scrollAbort) scrollAbort.abort();
 }
 
-async function startScrolling() {
-  if (scrolling) return;
+async function humanScroll() {
   scrolling = true;
+  const ac = new AbortController();
+  scrollAbort = ac;
 
   let noGrowth = 0;
-  let prevHeight = 0;
+  let prevHeight = document.documentElement.scrollHeight;
 
-  scrollInterval = setInterval(() => {
-    if (!scrolling) {
-      clearInterval(scrollInterval);
-      scrollInterval = null;
-      return;
+  while (scrolling && !ac.signal.aborted) {
+    // Human-like: variable scroll distance
+    const scrollPx = rand(400, 900);
+
+    // Smooth scroll to look natural
+    window.scrollBy({ top: scrollPx, behavior: "smooth" });
+
+    // Wait for smooth scroll animation to finish
+    await sleep(rand(800, 1500));
+
+    // Occasionally pause longer (reading a post)
+    if (Math.random() < 0.2) {
+      await sleep(rand(2000, 4000));
     }
 
-    const scrollPx = 600 + Math.floor(Math.random() * 600);
-    window.scrollBy(0, scrollPx);
+    // Occasionally scroll back up slightly (like re-reading)
+    if (Math.random() < 0.1) {
+      window.scrollBy({ top: -rand(100, 250), behavior: "smooth" });
+      await sleep(rand(600, 1200));
+    }
 
-    setTimeout(() => {
-      const curHeight = document.body.scrollHeight;
-      if (curHeight > prevHeight) {
+    // Wait for LinkedIn to lazy-load new content
+    await sleep(rand(2500, 4500));
+
+    if (ac.signal.aborted) break;
+
+    const curHeight = document.documentElement.scrollHeight;
+    if (curHeight > prevHeight) {
+      noGrowth = 0;
+      prevHeight = curHeight;
+    } else {
+      noGrowth++;
+    }
+
+    // After no-growth, do one extra long wait in case content is still loading
+    if (noGrowth === 2) {
+      await sleep(5000);
+      const retryHeight = document.documentElement.scrollHeight;
+      if (retryHeight > prevHeight) {
         noGrowth = 0;
-        prevHeight = curHeight;
-      } else {
-        noGrowth++;
+        prevHeight = retryHeight;
+        continue;
       }
+    }
 
-      if (noGrowth >= 3) {
-        stopScrolling();
-        const emails = extractEmails();
+    if (noGrowth >= 3) {
+      scrolling = false;
+      const emails = extractEmails();
+      try {
         chrome.runtime.sendMessage({
           type: "SCROLL_DONE",
-          emails: emails,
+          emails,
           count: emails.length,
         });
-      }
-    }, 3000);
-  }, 5000);
+      } catch (_) {}
+      return;
+    }
+  }
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === "START_SCROLL") {
-    startScrolling();
+    humanScroll();
     sendResponse({ status: "scrolling" });
   } else if (msg.type === "STOP_SCROLL") {
     stopScrolling();

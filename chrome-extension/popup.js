@@ -32,6 +32,10 @@ async function getActiveTab() {
   return tabs[0] || null;
 }
 
+function delay(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
 async function ensureContentScript(tab) {
   try {
     await chrome.tabs.sendMessage(tab.id, { type: "GET_EMAILS" });
@@ -42,6 +46,7 @@ async function ensureContentScript(tab) {
         target: { tabId: tab.id },
         files: ["content.js"],
       });
+      await delay(500);
       return true;
     } catch {
       return false;

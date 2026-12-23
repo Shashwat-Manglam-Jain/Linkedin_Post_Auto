@@ -124,7 +124,7 @@ async function ensureGitHubSync() {
 
 // ── Rendering ───────────────────────────────────────────────────────
 
-function renderEmails(emails) {
+async function renderEmails(emails) {
   collectedEmails = emails;
   if (emails.length === 0) {
     emptyEl.style.display = "block";
@@ -135,12 +135,28 @@ function renderEmails(emails) {
     statsEl.classList.remove("show");
     return;
   }
+
+  // Check all emails against local DB and mark already-sent ones
+  const db = await getLocalDB();
+  const THIRTY = 30 * 24 * 60 * 60 * 1000;
+  for (const email of emails) {
+    const entry = db[email];
+    if (entry) {
+      const age = Date.now() - new Date(entry.date).getTime();
+      if (age < THIRTY) {
+        emailStatuses[email] = "skip";
+      }
+    }
+  }
+
   emptyEl.style.display = "none";
   countEl.style.display = "block";
-  countEl.innerHTML = `${emails.length} <span>emails found</span>`;
+  const newCount = emails.filter((e) => emailStatuses[e] !== "skip").length;
+  countEl.innerHTML = `${emails.length} <span>emails found</span> · ${newCount} <span>new</span>`;
   copyBtn.disabled = false;
   sendSection.classList.add("show");
   updateEmailList();
+  updateStats();
 }
 
 function updateEmailList() {

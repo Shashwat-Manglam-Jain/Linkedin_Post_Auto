@@ -272,21 +272,21 @@ sendBtn.addEventListener("click", async () => {
   sendBtn.disabled = true;
   startBtn.disabled = true;
 
-  // Step 1: Check all emails against local DB
-  const toSend = [];
+  // Check all emails against local DB first (show skip status)
+  const candidates = [];
   for (const email of collectedEmails) {
     const status = await checkEmail(email, roleKey);
     if (status === "skip") {
       emailStatuses[email] = "skip";
     } else {
       emailStatuses[email] = "new";
-      toSend.push(email);
+      candidates.push(email);
     }
   }
   updateEmailList();
   updateStats();
 
-  if (toSend.length === 0) {
+  if (candidates.length === 0) {
     sendProgress.textContent = "All emails already sent in last 30 days for this role.";
     sendProgress.classList.add("show");
     sendBtn.disabled = false;
@@ -294,22 +294,33 @@ sendBtn.addEventListener("click", async () => {
     return;
   }
 
-  // Step 2: Save all to local DB BEFORE sending
-  for (const email of toSend) {
-    await saveToLocalDB(email, roleKey);
-  }
-
-  // Step 3: Send with round-robin templates
+  // Send with round-robin templates — save each to DB RIGHT BEFORE sending
+  // so parallel tabs see it immediately
   let counter = await getTemplateCounter();
   let sentCount = 0;
   let failCount = 0;
+  let skipCount = 0;
 
-  for (let i = 0; i < toSend.length; i++) {
-    const email = toSend[i];
+  for (let i = 0; i < candidates.length; i++) {
+    const email = candidates[i];
+
+    // Re-check DB right before send (another tab may have saved it)
+    const freshCheck = await checkEmail(email, roleKey);
+    if (freshCheck === "skip") {
+      emailStatuses[email] = "skip";
+      skipCount++;
+      updateEmailList();
+      updateStats();
+      continue;
+    }
+
+    // Save to DB NOW before sending (parallel-safe)
+    await saveToLocalDB(email, roleKey);
+
     const template = TEMPLATES[counter % TEMPLATES.length];
     counter++;
 
-    sendProgress.textContent = `Sending ${i + 1}/${toSend.length}: ${email} (${template})`;
+    sendProgress.textContent = `Sending ${i + 1}/${candidates.length}: ${email} (${template})`;
     sendProgress.classList.add("show");
 
     try {
@@ -342,14 +353,15 @@ sendBtn.addEventListener("click", async () => {
     updateEmailList();
     updateStats();
 
-    if (i < toSend.length - 1) {
+    if (i < candidates.length - 1) {
       await delay(2000 + Math.random() * 3000);
     }
   }
 
   await setTemplateCounter(counter);
 
-  sendProgress.textContent = `Done! Sent: ${sentCount} | Failed: ${failCount} | Skipped: ${collectedEmails.length - toSend.length}`;
+  const skipped = collectedEmails.length - candidates.length + skipCount;
+  sendProgress.textContent = `Done! Sent: ${sentCount} | Failed: ${failCount} | Skipped: ${skipped}`;
   sendBtn.disabled = false;
   startBtn.disabled = false;
 });

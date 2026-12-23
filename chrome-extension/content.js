@@ -1,3 +1,6 @@
+if (window.__emailScraperLoaded) { /* already injected */ } else {
+window.__emailScraperLoaded = true;
+
 const EMAIL_RE = /[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g;
 
 const SKIP_DOMAINS = new Set([
@@ -127,3 +130,5 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   return true;
 });
+
+} // end guard

@@ -608,7 +608,6 @@ async def scrape_linkedin_posts() -> tuple[list[dict], bool]:
         headless=True,
         humanize=True,
         locale="en-US",
-        geoip=True,
         block_webrtc=True,
         window=(1280, 800),
         i_know_what_im_doing=True,

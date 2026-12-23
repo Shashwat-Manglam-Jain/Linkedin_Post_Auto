@@ -27,33 +27,66 @@ function renderEmails(emails) {
     .join("");
 }
 
-function sendMsg(msg) {
-  return new Promise((resolve) => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (!tabs[0]) {
-        resolve(null);
-        return;
-      }
-      chrome.tabs.sendMessage(tabs[0].id, msg, (resp) => {
-        if (chrome.runtime.lastError) {
-          resolve(null);
-        } else {
-          resolve(resp);
-        }
+async function getActiveTab() {
+  const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+  return tabs[0] || null;
+}
+
+async function ensureContentScript(tab) {
+  try {
+    await chrome.tabs.sendMessage(tab.id, { type: "GET_EMAILS" });
+    return true;
+  } catch {
+    try {
+      await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        files: ["content.js"],
       });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
+function sendMsg(tabId, msg) {
+  return new Promise((resolve) => {
+    chrome.tabs.sendMessage(tabId, msg, (resp) => {
+      if (chrome.runtime.lastError) {
+        resolve(null);
+      } else {
+        resolve(resp);
+      }
     });
   });
 }
 
+let activeTabId = null;
+
 startBtn.addEventListener("click", async () => {
+  const tab = await getActiveTab();
+  if (!tab || !tab.url || !tab.url.includes("linkedin.com")) {
+    statusEl.textContent = "Open a LinkedIn page first";
+    statusEl.className = "status";
+    return;
+  }
+
+  activeTabId = tab.id;
+  const injected = await ensureContentScript(tab);
+  if (!injected) {
+    statusEl.textContent = "Cannot inject into this page — try refreshing";
+    statusEl.className = "status";
+    return;
+  }
+
   startBtn.disabled = true;
   stopBtn.disabled = false;
   statusEl.textContent = "Scrolling page...";
   statusEl.className = "status active";
 
-  const resp = await sendMsg({ type: "START_SCROLL" });
+  const resp = await sendMsg(activeTabId, { type: "START_SCROLL" });
   if (!resp) {
-    statusEl.textContent = "Error — make sure you're on a LinkedIn page";
+    statusEl.textContent = "Failed to start — refresh the page and try again";
     statusEl.className = "status";
     startBtn.disabled = false;
     stopBtn.disabled = true;
@@ -61,7 +94,7 @@ startBtn.addEventListener("click", async () => {
   }
 
   const poll = setInterval(async () => {
-    const r = await sendMsg({ type: "GET_EMAILS" });
+    const r = await sendMsg(activeTabId, { type: "GET_EMAILS" });
     if (r && r.emails) {
       renderEmails(r.emails);
     }
@@ -72,14 +105,16 @@ startBtn.addEventListener("click", async () => {
 
 stopBtn.addEventListener("click", async () => {
   if (stopBtn._poll) clearInterval(stopBtn._poll);
-  const resp = await sendMsg({ type: "STOP_SCROLL" });
+  if (activeTabId) {
+    const resp = await sendMsg(activeTabId, { type: "STOP_SCROLL" });
+    if (resp && resp.emails) {
+      renderEmails(resp.emails);
+    }
+  }
   startBtn.disabled = false;
+  stopBtn.disabled = true;
   statusEl.textContent = "Stopped";
   statusEl.className = "status";
-  if (resp && resp.emails) {
-    renderEmails(resp.emails);
-  }
-  stopBtn.disabled = true;
 });
 
 copyBtn.addEventListener("click", () => {
@@ -103,7 +138,11 @@ chrome.runtime.onMessage.addListener((msg) => {
 });
 
 (async () => {
-  const resp = await sendMsg({ type: "GET_EMAILS" });
+  const tab = await getActiveTab();
+  if (!tab || !tab.url || !tab.url.includes("linkedin.com")) return;
+  activeTabId = tab.id;
+  await ensureContentScript(tab);
+  const resp = await sendMsg(tab.id, { type: "GET_EMAILS" });
   if (resp && resp.emails) {
     renderEmails(resp.emails);
   }

@@ -348,31 +348,6 @@ sendBtn.addEventListener("click", async () => {
       continue;
     }
 
-    // Verify email before sending
-    sendProgress.textContent = `Verifying ${i + 1}/${candidates.length}: ${email}`;
-    sendProgress.classList.add("show");
-
-    try {
-      const vResp = await fetch(`${API_URL}/validate-email`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, skip_smtp: true }),
-      });
-      const vData = await vResp.json();
-      const score = vData.score ?? 0;
-      const valid = score >= 50;
-
-      if (!valid) {
-        emailStatuses[email] = "invalid";
-        skipCount++;
-        updateEmailList();
-        updateStats();
-        continue;
-      }
-    } catch {
-      // Verification failed — send anyway (fail-open)
-    }
-
     // Save to DB NOW before sending (parallel-safe)
     await saveToLocalDB(email, roleKey);
 

@@ -93,27 +93,18 @@ async function scrollDown(px) {
   const before = getScrollTop();
   const target = before + px;
 
-  // Try smooth scroll first
-  window.scrollTo({ top: target, behavior: "smooth" });
-  await sleep(800);
+  window.scrollTo(0, target);
+  await sleep(100);
 
-  // If smooth didn't work, force it
   if (Math.abs(getScrollTop() - before) < 10) {
     window.scroll(0, target);
-    await sleep(300);
+    await sleep(100);
   }
 
-  // Last resort: scrollIntoView on an element near the target
   if (Math.abs(getScrollTop() - before) < 10) {
-    const all = document.querySelectorAll("*");
-    for (const el of all) {
-      const rect = el.getBoundingClientRect();
-      if (rect.top > getViewportHeight() && rect.top < getViewportHeight() + px) {
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
-        await sleep(500);
-        break;
-      }
-    }
+    document.documentElement.scrollTop = target;
+    document.body.scrollTop = target;
+    await sleep(100);
   }
 
   return getScrollTop() - before;
@@ -128,19 +119,10 @@ async function humanScroll() {
   let prevHeight = getScrollHeight();
 
   while (scrolling && !ac.signal.aborted) {
-    const scrollPx = rand(500, 900);
+    // Big scroll jumps — roughly 2-3 viewport heights per step
+    const vh = getViewportHeight();
+    const scrollPx = rand(vh * 2, vh * 3);
     const moved = await scrollDown(scrollPx);
-
-    // Human-like random pause (reading)
-    if (Math.random() < 0.15) {
-      await sleep(rand(1500, 3000));
-    }
-
-    // Occasional small scroll-back
-    if (Math.random() < 0.08) {
-      window.scrollBy(0, -rand(60, 150));
-      await sleep(rand(400, 800));
-    }
 
     // Wait 5 seconds for infinite-scroll content to load
     await sleep(5000);
@@ -151,21 +133,16 @@ async function humanScroll() {
     const atBottom = isNearBottom();
 
     if (newHeight > prevHeight) {
-      // Page grew — new content loaded, reset counter
       stuckCount = 0;
       prevHeight = newHeight;
     } else if (moved < 20 && atBottom) {
-      // Didn't move and at bottom — truly stuck
       stuckCount++;
     } else if (atBottom) {
-      // At bottom but page didn't grow — might still be loading
       stuckCount++;
     } else {
-      // Still scrolling through existing content
       stuckCount = 0;
     }
 
-    // On 3rd stuck, give one last long wait
     if (stuckCount === 3) {
       await sleep(6000);
       const retryHeight = getScrollHeight();

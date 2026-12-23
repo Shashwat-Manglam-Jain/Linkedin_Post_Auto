@@ -2,7 +2,7 @@
 LinkedIn post scraper — logs into LinkedIn, searches for hiring posts,
 extracts emails from post text.
 
-Uses Playwright async API (headless Chromium) with credentials from .env.
+Uses Camoufox (anti-detect Firefox) with Playwright async API.
 """
 
 import os
@@ -12,8 +12,8 @@ import asyncio
 import random
 import logging
 from pathlib import Path
-from playwright.async_api import async_playwright, Page
-from playwright_stealth import Stealth
+from playwright.async_api import Page
+from camoufox.async_api import AsyncCamoufox
 
 logger = logging.getLogger(__name__)
 
@@ -417,11 +417,15 @@ async def _login_with_credentials(page: Page, email: str, password: str) -> bool
         return False
 
     email_input = page.locator(login_sel).first
-    await email_input.fill(email)
-    await asyncio.sleep(random.uniform(0.5, 1))
+    await email_input.click()
+    await asyncio.sleep(random.uniform(0.3, 0.6))
+    await email_input.type(email, delay=random.uniform(50, 120))
+    await asyncio.sleep(random.uniform(0.8, 1.5))
     password_input = page.locator('input[type="password"]:visible')
-    await password_input.fill(password)
-    await asyncio.sleep(random.uniform(0.5, 1))
+    await password_input.click()
+    await asyncio.sleep(random.uniform(0.2, 0.5))
+    await password_input.type(password, delay=random.uniform(40, 100))
+    await asyncio.sleep(random.uniform(0.5, 1.2))
     await page.get_by_role("button", name="Sign in", exact=True).click()
 
     try:
@@ -584,25 +588,18 @@ async def scrape_linkedin_posts() -> tuple[list[dict], bool]:
     all_results: list[dict] = []
     session_ok = True
 
-    async with async_playwright() as pw:
-        browser = await pw.chromium.launch(
-            headless=True,
-            args=[
-                "--disable-blink-features=AutomationControlled",
-                "--no-sandbox",
-            ],
-        )
+    async with AsyncCamoufox(
+        headless=True,
+        humanize=True,
+        os=["windows", "macos"],
+        locale="en-US",
+        geoip=True,
+        block_webrtc=True,
+        window=(1280, 800),
+        i_know_what_im_doing=True,
+    ) as browser:
         try:
-            context = await browser.new_context(
-                user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-                viewport={"width": 1280, "height": 800},
-                locale="en-US",
-                timezone_id="Asia/Kolkata",
-                extra_http_headers={"Accept-Language": "en-US,en;q=0.9"},
-            )
-            page = await context.new_page()
-            stealth = Stealth()
-            await stealth.apply_stealth_async(page)
+            page = await browser.new_page()
 
             if not await _ensure_logged_in(page):
                 logger.error("Could not log into LinkedIn. Aborting scrape.")
@@ -610,8 +607,10 @@ async def scrape_linkedin_posts() -> tuple[list[dict], bool]:
 
             # Warm up — browse feed like a real user before searching
             logger.info("Warming up session (browsing feed)...")
-            await asyncio.sleep(random.uniform(3, 5))
-            await page.evaluate("window.scrollBy(0, 500)")
+            await asyncio.sleep(random.uniform(3, 6))
+            for _ in range(random.randint(2, 4)):
+                await page.evaluate(f"window.scrollBy(0, {random.randint(300, 700)})")
+                await asyncio.sleep(random.uniform(1.5, 3.5))
             await asyncio.sleep(random.uniform(2, 4))
 
             consecutive_failures = 0

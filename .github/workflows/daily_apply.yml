@@ -44,8 +44,10 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Install Playwright browser
-        run: playwright install --with-deps chromium
+      - name: Install Camoufox browser
+        run: |
+          playwright install-deps firefox
+          python -m camoufox fetch
 
       - name: Save git version of DB
         run: cp data/sent_emails.json /tmp/sent_emails_git.json 2>/dev/null || echo '[]' > /tmp/sent_emails_git.json

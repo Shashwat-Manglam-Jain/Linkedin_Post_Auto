@@ -68,46 +68,11 @@ function stopScrolling() {
   if (scrollAbort) scrollAbort.abort();
 }
 
-function getScrollTop() {
-  return window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
-}
-
-function getScrollHeight() {
-  return Math.max(
-    document.body.scrollHeight || 0,
-    document.documentElement.scrollHeight || 0,
-    document.body.offsetHeight || 0,
-    document.documentElement.offsetHeight || 0
-  );
-}
-
-function getViewportHeight() {
-  return window.innerHeight || document.documentElement.clientHeight;
-}
-
-function isNearBottom() {
-  return getScrollTop() + getViewportHeight() >= getScrollHeight() - 200;
-}
-
-async function scrollDown(px) {
-  const before = getScrollTop();
-  const target = before + px;
-
-  window.scrollTo(0, target);
-  await sleep(100);
-
-  if (Math.abs(getScrollTop() - before) < 10) {
-    window.scroll(0, target);
-    await sleep(100);
-  }
-
-  if (Math.abs(getScrollTop() - before) < 10) {
-    document.documentElement.scrollTop = target;
-    document.body.scrollTop = target;
-    await sleep(100);
-  }
-
-  return getScrollTop() - before;
+function scrollToBottom() {
+  const h = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+  window.scrollTo(0, h);
+  document.documentElement.scrollTop = h;
+  document.body.scrollTop = h;
 }
 
 async function humanScroll() {
@@ -115,45 +80,25 @@ async function humanScroll() {
   const ac = new AbortController();
   scrollAbort = ac;
 
-  let stuckCount = 0;
-  let prevHeight = getScrollHeight();
+  let noGrowth = 0;
+  let prevHeight = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
 
   while (scrolling && !ac.signal.aborted) {
-    // Big scroll jumps — roughly 2-3 viewport heights per step
-    const vh = getViewportHeight();
-    const scrollPx = rand(vh * 2, vh * 3);
-    const moved = await scrollDown(scrollPx);
-
-    // Wait 5 seconds for infinite-scroll content to load
+    scrollToBottom();
     await sleep(5000);
 
     if (ac.signal.aborted) break;
 
-    const newHeight = getScrollHeight();
-    const atBottom = isNearBottom();
+    const newHeight = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
 
     if (newHeight > prevHeight) {
-      stuckCount = 0;
+      noGrowth = 0;
       prevHeight = newHeight;
-    } else if (moved < 20 && atBottom) {
-      stuckCount++;
-    } else if (atBottom) {
-      stuckCount++;
     } else {
-      stuckCount = 0;
+      noGrowth++;
     }
 
-    if (stuckCount === 3) {
-      await sleep(6000);
-      const retryHeight = getScrollHeight();
-      if (retryHeight > prevHeight) {
-        stuckCount = 0;
-        prevHeight = retryHeight;
-        continue;
-      }
-    }
-
-    if (stuckCount >= 4) {
+    if (noGrowth >= 3) {
       scrolling = false;
       const emails = extractEmails();
       try {

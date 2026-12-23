@@ -36,5 +36,8 @@ exports/*.csv
 # Logs
 *.log
 
-# LinkedIn cookies (sensitive session data)
+# LinkedIn cookies (session tokens — repo is public)
 data/linkedin_cookies.json
+
+# Debug screenshots
+data/login_debug.png

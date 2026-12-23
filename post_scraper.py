@@ -524,15 +524,21 @@ async def _search_posts(page: Page, query: str, global_query: bool = False) -> l
         raise SessionExpiredError("Session expired (redirected to login)")
 
     prev_height = 0
-    for _ in range(10):
+    for scroll_i in range(10):
         try:
-            await page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
-            await asyncio.sleep(random.uniform(1.5, 2.5))
+            scroll_px = random.randint(600, 1200)
+            await page.evaluate(f"window.scrollBy(0, {scroll_px})")
+            await asyncio.sleep(random.uniform(1.0, 2.5))
+            if scroll_i > 0 and random.random() < 0.2:
+                await page.evaluate(f"window.scrollBy(0, -{random.randint(100, 300)})")
+                await asyncio.sleep(random.uniform(0.5, 1.5))
             cur_height = await page.evaluate("document.body.scrollHeight")
+            cur_pos = await page.evaluate("window.scrollY + window.innerHeight")
         except Exception:
             break
-        if cur_height == prev_height:
-            break
+        if cur_pos >= cur_height - 100:
+            if cur_height == prev_height:
+                break
         prev_height = cur_height
 
     try:
@@ -582,8 +588,10 @@ async def scrape_linkedin_posts() -> tuple[list[dict], bool]:
     mid-scrape — caller should send partial results but mark pipeline as failed.
     """
     queries, is_global = _get_active_queries()
+    queries = list(queries)
+    random.shuffle(queries)
     label = "GLOBAL" if is_global else "INDIA"
-    logger.info("Search mode: %s (%d queries)", label, len(queries))
+    logger.info("Search mode: %s (%d queries, shuffled)", label, len(queries))
 
     all_results: list[dict] = []
     session_ok = True
@@ -605,12 +613,21 @@ async def scrape_linkedin_posts() -> tuple[list[dict], bool]:
                 logger.error("Could not log into LinkedIn. Aborting scrape.")
                 return [], False
 
-            # Warm up — browse feed like a real user before searching
+            # Warm up — browse naturally before searching
             logger.info("Warming up session (browsing feed)...")
             await asyncio.sleep(random.uniform(3, 6))
             for _ in range(random.randint(2, 4)):
                 await page.evaluate(f"window.scrollBy(0, {random.randint(300, 700)})")
                 await asyncio.sleep(random.uniform(1.5, 3.5))
+            warmup_pages = ["https://www.linkedin.com/notifications/", "https://www.linkedin.com/mynetwork/"]
+            warmup_url = random.choice(warmup_pages)
+            try:
+                await page.goto(warmup_url, wait_until="domcontentloaded", timeout=30000)
+                await asyncio.sleep(random.uniform(2, 5))
+                await page.evaluate(f"window.scrollBy(0, {random.randint(200, 500)})")
+                await asyncio.sleep(random.uniform(1, 3))
+            except Exception:
+                pass
             await asyncio.sleep(random.uniform(2, 4))
 
             consecutive_failures = 0
@@ -632,7 +649,11 @@ async def scrape_linkedin_posts() -> tuple[list[dict], bool]:
                         logger.warning("10 consecutive empty searches — session likely dead. Stopping scrape.")
                         session_ok = False
                         break
-                await asyncio.sleep(random.uniform(10, 20))
+                delay = random.uniform(12, 25)
+                if i > 0 and i % random.randint(5, 8) == 0:
+                    delay = random.uniform(30, 60)
+                    logger.info("  Taking a natural pause (%.0fs)...", delay)
+                await asyncio.sleep(delay)
 
             await _save_cookies(page)
         finally:

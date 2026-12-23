@@ -607,7 +607,6 @@ async def scrape_linkedin_posts() -> tuple[list[dict], bool]:
     async with AsyncCamoufox(
         headless=True,
         humanize=True,
-        os=["windows", "macos"],
         locale="en-US",
         geoip=True,
         block_webrtc=True,

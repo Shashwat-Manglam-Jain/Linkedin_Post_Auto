@@ -138,6 +138,41 @@ def _is_followup_day() -> bool:
     return datetime.now(IST).weekday() in (6, 0)
 
 
+async def verify_email(client: httpx.AsyncClient, email: str) -> tuple[bool, int, str]:
+    """Verify email via API. Returns (is_valid, score, reason)."""
+    try:
+        resp = await client.post(
+            f"{EMAIL_API_URL}/validate-email",
+            json={"email": email, "skip_smtp": True},
+            timeout=15.0,
+        )
+        data = resp.json()
+        score = data.get("score", 0)
+        valid = data.get("valid", False)
+        reason = data.get("reason", "unknown")
+        return valid and score >= 50, score, reason
+    except Exception as e:
+        logger.warning("Email verification failed for %s: %s — sending anyway", email, e)
+        return True, -1, "verification unavailable"
+
+
+async def verify_emails(client: httpx.AsyncClient, posts: list[dict]) -> list[dict]:
+    """Verify all emails and return only valid ones (score >= 50)."""
+    verified = []
+    rejected = 0
+    for post in posts:
+        ok, score, reason = await verify_email(client, post["email"])
+        if ok:
+            verified.append(post)
+            label = f"score={score}" if score >= 0 else "skipped"
+            logger.info("  ✓ %s (%s)", post["email"], label)
+        else:
+            rejected += 1
+            logger.info("  ✗ %s rejected (score=%d, %s)", post["email"], score, reason)
+    logger.info("Email verification: %d valid, %d rejected", len(verified), rejected)
+    return verified
+
+
 async def send_via_api(client: httpx.AsyncClient, to_email: str,
                        hr_name: str = "", company_name: str = "",
                        role_key: str = "ai_ml_engineer",
@@ -273,8 +308,17 @@ async def run_pipeline(dry_run: bool = False, scrape_only: bool = False):
             sys.exit(1)
         return
 
+    # Step 2.5: Verify emails before sending
+    logger.info("\n[Step 2/3] Verifying emails...")
+    async with httpx.AsyncClient(timeout=30.0) as verify_client:
+        new_posts = await verify_emails(verify_client, new_posts)
+
+    if not new_posts:
+        logger.info("No valid emails after verification.")
+        return
+
     # Step 3: Send emails via API with template round-robin
-    logger.info("\n[Step 2/3] Sending emails...")
+    logger.info("\n[Step 3/3] Sending emails...")
     sent_count = 0
     failed_count = 0
     pending_records: list[dict] = []

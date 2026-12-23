@@ -190,6 +190,28 @@
     }
     .copied.show { display: block; animation: fadeIn 0.2s; }
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .sync-bar {
+      padding: 6px 18px;
+      font-size: 11px;
+      color: #666;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .sync-bar span { flex: 1; }
+    #syncBtn {
+      background: none;
+      border: 1px solid #ccc;
+      color: #0a66c2;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      flex: none;
+    }
+    #syncBtn:hover { background: #e3f2fd; }
+    #syncBtn:disabled { opacity: 0.4; cursor: not-allowed; }
   </style>
 </head>
 <body>
@@ -206,6 +228,10 @@
     <button id="copyBtn" disabled>Copy All</button>
   </div>
   <div id="status" class="status">Ready</div>
+  <div class="sync-bar">
+    <span id="syncStatus">DB: loading...</span>
+    <button id="syncBtn">Sync DB</button>
+  </div>
   <div class="divider"></div>
   <div id="copiedMsg" class="copied">Copied to clipboard!</div>
   <div id="count" class="count" style="display:none"></div>

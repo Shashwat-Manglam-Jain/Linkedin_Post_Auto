@@ -2,6 +2,7 @@ const startBtn = document.getElementById("startBtn");
 const stopBtn = document.getElementById("stopBtn");
 const copyBtn = document.getElementById("copyBtn");
 const sendBtn = document.getElementById("sendBtn");
+const syncBtn = document.getElementById("syncBtn");
 const roleSelect = document.getElementById("roleSelect");
 const statusEl = document.getElementById("status");
 const countEl = document.getElementById("count");
@@ -14,8 +15,10 @@ const statsEl = document.getElementById("stats");
 const statNew = document.getElementById("statNew");
 const statSkip = document.getElementById("statSkip");
 const statSent = document.getElementById("statSent");
+const syncStatus = document.getElementById("syncStatus");
 
 const API_URL = "https://mail-resume.vercel.app";
+const GITHUB_DB_URL = "https://raw.githubusercontent.com/Shashwat-Manglam-Jain/Linkedin_Post_Auto/main/data/sent_emails.json";
 const TEMPLATES = ["highlights", "professional", "key_highlights", "linkedin_inquiry", "direct"];
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
 
@@ -32,6 +35,14 @@ async function getLocalDB() {
 async function saveToLocalDB(email, roleKey) {
   const db = await getLocalDB();
   db[email] = { role: roleKey, date: new Date().toISOString() };
+  await chrome.storage.local.set({ sentEmails: db });
+}
+
+async function saveBatchToLocalDB(entries) {
+  const db = await getLocalDB();
+  for (const e of entries) {
+    db[e.email] = { role: e.role, date: e.date };
+  }
   await chrome.storage.local.set({ sentEmails: db });
 }
 
@@ -52,6 +63,51 @@ async function getTemplateCounter() {
 
 async function setTemplateCounter(val) {
   await chrome.storage.local.set({ templateCounter: val });
+}
+
+async function syncGitHubDB() {
+  try {
+    const resp = await fetch(GITHUB_DB_URL + "?t=" + Date.now());
+    if (!resp.ok) return { synced: 0, error: "fetch failed" };
+    const records = await resp.json();
+    if (!Array.isArray(records)) return { synced: 0, error: "invalid format" };
+
+    const db = await getLocalDB();
+    let added = 0;
+    for (const r of records) {
+      if (!r.email) continue;
+      const email = r.email.toLowerCase().trim();
+      const existing = db[email];
+      const newDate = r.sent_at || new Date().toISOString();
+      const newRole = r.role_key || "software_engineer";
+
+      if (!existing) {
+        db[email] = { role: newRole, date: newDate };
+        added++;
+      } else {
+        const existingTime = new Date(existing.date).getTime();
+        const newTime = new Date(newDate).getTime();
+        if (newTime > existingTime) {
+          db[email] = { role: newRole, date: newDate };
+          added++;
+        }
+      }
+    }
+    await chrome.storage.local.set({ sentEmails: db });
+    return { synced: added, total: Object.keys(db).length };
+  } catch (e) {
+    return { synced: 0, error: e.message };
+  }
+}
+
+async function ensureGitHubSync() {
+  const data = await chrome.storage.local.get("lastGitSync");
+  const last = data.lastGitSync || 0;
+  const hoursSince = (Date.now() - last) / (1000 * 60 * 60);
+  if (hoursSince < 12) return null;
+  const result = await syncGitHubDB();
+  await chrome.storage.local.set({ lastGitSync: Date.now() });
+  return result;
 }
 
 // ── Rendering ───────────────────────────────────────────────────────
@@ -311,9 +367,40 @@ chrome.runtime.onMessage.addListener((msg) => {
   }
 });
 
-// ── Init: load any existing emails ──────────────────────────────────
+// ── Sync DB button ──────────────────────────────────────────────────
+
+syncBtn.addEventListener("click", async () => {
+  syncBtn.disabled = true;
+  syncStatus.textContent = "Syncing from GitHub...";
+  const result = await syncGitHubDB();
+  await chrome.storage.local.set({ lastGitSync: Date.now() });
+  if (result.error) {
+    syncStatus.textContent = `Sync failed: ${result.error}`;
+  } else {
+    syncStatus.textContent = `DB: ${result.total} emails | +${result.synced} from GitHub`;
+  }
+  syncBtn.disabled = false;
+});
+
+// ── Init: auto-sync + load existing emails ──────────────────────────
 
 (async () => {
+  // Show current DB size
+  const db = await getLocalDB();
+  const dbSize = Object.keys(db).length;
+  syncStatus.textContent = `DB: ${dbSize} emails`;
+
+  // Auto-sync from GitHub every 12 hours
+  const syncResult = await ensureGitHubSync();
+  if (syncResult) {
+    if (syncResult.error) {
+      syncStatus.textContent = `DB: ${dbSize} emails (sync failed)`;
+    } else {
+      syncStatus.textContent = `DB: ${syncResult.total} emails | +${syncResult.synced} synced`;
+    }
+  }
+
+  // Load emails from active tab
   const tab = await getActiveTab();
   if (!tab || !tab.url) return;
   if (tab.url.startsWith("chrome://") || tab.url.startsWith("about:")) return;

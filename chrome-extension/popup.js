@@ -138,9 +138,30 @@ function updateEmailList() {
       const st = emailStatuses[e] || "new";
       const tagClass = st === "skip" ? "skip" : st === "invalid" ? "invalid" : st === "sent" ? "sent" : st === "fail" ? "fail" : "new";
       const tagText = st === "skip" ? "30d skip" : st === "invalid" ? "invalid" : st === "sent" ? "sent" : st === "fail" ? "failed" : "new";
-      return `<div class="email-item"><span>${e}</span><span class="tag ${tagClass}">${tagText}</span></div>`;
+      return `<div class="email-item" data-email="${e}" title="Click to copy"><span>${e}</span><span class="tag ${tagClass}">${tagText}</span></div>`;
     })
     .join("");
+
+  emailListEl.querySelectorAll(".email-item").forEach((el) => {
+    el.addEventListener("click", () => {
+      const email = el.dataset.email;
+      navigator.clipboard.writeText(email).then(() => {
+        el.style.background = "#e8f5e9";
+        el.style.borderColor = "#4caf50";
+        const tag = el.querySelector(".tag");
+        const origText = tag.textContent;
+        const origClass = tag.className;
+        tag.textContent = "copied!";
+        tag.className = "tag sent";
+        setTimeout(() => {
+          el.style.background = "";
+          el.style.borderColor = "";
+          tag.textContent = origText;
+          tag.className = origClass;
+        }, 1200);
+      });
+    });
+  });
 }
 
 function updateStats() {

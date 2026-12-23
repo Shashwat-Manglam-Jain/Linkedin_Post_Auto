@@ -34,26 +34,23 @@ function isValidEmail(email) {
   return true;
 }
 
-function expandAllPosts() {
-  const buttons = document.querySelectorAll(
-    'button[data-testid="expandable-text-button"], button.gjwkcb'
-  );
-  let clicked = 0;
-  buttons.forEach((btn) => {
-    const text = btn.innerText.toLowerCase().trim();
-    if (text.includes("more")) {
-      btn.click();
-      clicked++;
-    }
-  });
-  return clicked;
-}
-
 function extractEmails() {
-  const text = document.body.innerText || "";
-  const raw = text.match(EMAIL_RE) || [];
   const seen = new Set();
   const valid = [];
+
+  // Read full text from post containers — includes hidden/truncated content
+  const posts = document.querySelectorAll(
+    '[data-testid="expandable-text-box"], [data-view-name="feed-commentary"]'
+  );
+  let allText = "";
+  posts.forEach((el) => {
+    allText += " " + el.textContent;
+  });
+
+  // Fallback: also scan full page text in case selectors miss something
+  allText += " " + (document.body.innerText || "");
+
+  const raw = allText.match(EMAIL_RE) || [];
   for (const e of raw) {
     const lower = e.toLowerCase().trim();
     if (!seen.has(lower) && isValidEmail(lower)) {
@@ -75,14 +72,6 @@ function stopScrolling() {
   }
 }
 
-async function expandAndExtract() {
-  expandAllPosts();
-  await new Promise((r) => setTimeout(r, 1500));
-  expandAllPosts();
-  await new Promise((r) => setTimeout(r, 500));
-  return extractEmails();
-}
-
 async function startScrolling() {
   if (scrolling) return;
   scrolling = true;
@@ -90,19 +79,17 @@ async function startScrolling() {
   let noGrowth = 0;
   let prevHeight = 0;
 
-  scrollInterval = setInterval(async () => {
+  scrollInterval = setInterval(() => {
     if (!scrolling) {
       clearInterval(scrollInterval);
       scrollInterval = null;
       return;
     }
 
-    expandAllPosts();
-
     const scrollPx = 600 + Math.floor(Math.random() * 600);
     window.scrollBy(0, scrollPx);
 
-    setTimeout(async () => {
+    setTimeout(() => {
       const curHeight = document.body.scrollHeight;
       if (curHeight > prevHeight) {
         noGrowth = 0;
@@ -113,7 +100,7 @@ async function startScrolling() {
 
       if (noGrowth >= 3) {
         stopScrolling();
-        const emails = await expandAndExtract();
+        const emails = extractEmails();
         chrome.runtime.sendMessage({
           type: "SCROLL_DONE",
           emails: emails,
@@ -130,14 +117,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     sendResponse({ status: "scrolling" });
   } else if (msg.type === "STOP_SCROLL") {
     stopScrolling();
-    expandAndExtract().then((emails) => {
-      chrome.runtime.sendMessage({
-        type: "SCROLL_DONE",
-        emails,
-        count: emails.length,
-      });
-    });
-    sendResponse({ status: "stopping" });
+    const emails = extractEmails();
+    sendResponse({ status: "stopped", emails, count: emails.length });
   } else if (msg.type === "GET_EMAILS") {
     const emails = extractEmails();
     sendResponse({ emails, count: emails.length });

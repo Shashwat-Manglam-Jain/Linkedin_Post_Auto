@@ -524,22 +524,30 @@ async def _search_posts(page: Page, query: str, global_query: bool = False) -> l
         raise SessionExpiredError("Session expired (redirected to login)")
 
     prev_height = 0
-    for scroll_i in range(10):
+    no_growth = 0
+    for scroll_i in range(15):
         try:
             scroll_px = random.randint(600, 1200)
             await page.evaluate(f"window.scrollBy(0, {scroll_px})")
-            await asyncio.sleep(random.uniform(1.0, 2.5))
-            if scroll_i > 0 and random.random() < 0.2:
+            await asyncio.sleep(random.uniform(2.0, 4.0))
+            cur_height = await page.evaluate("document.body.scrollHeight")
+            if cur_height > prev_height:
+                no_growth = 0
+                prev_height = cur_height
+            else:
+                no_growth += 1
+                await asyncio.sleep(random.uniform(2.0, 3.5))
+                cur_height = await page.evaluate("document.body.scrollHeight")
+                if cur_height > prev_height:
+                    no_growth = 0
+                    prev_height = cur_height
+            if no_growth >= 3:
+                break
+            if scroll_i > 0 and random.random() < 0.15:
                 await page.evaluate(f"window.scrollBy(0, -{random.randint(100, 300)})")
                 await asyncio.sleep(random.uniform(0.5, 1.5))
-            cur_height = await page.evaluate("document.body.scrollHeight")
-            cur_pos = await page.evaluate("window.scrollY + window.innerHeight")
         except Exception:
             break
-        if cur_pos >= cur_height - 100:
-            if cur_height == prev_height:
-                break
-        prev_height = cur_height
 
     try:
         main_text = await page.inner_text("main")

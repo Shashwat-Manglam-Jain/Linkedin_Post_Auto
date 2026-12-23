@@ -513,7 +513,7 @@ async def _search_posts(page: Page, query: str, global_query: bool = False) -> l
         logger.warning("Failed to load search for %r: %s", query, err[:60])
         return results
 
-    await asyncio.sleep(random.uniform(3, 5))
+    await asyncio.sleep(random.uniform(5, 8))
 
     if "login" in page.url or "authwall" in page.url:
         logger.warning("Session expired (redirected to login). Stopping scrape — no re-login to avoid account block.")
@@ -617,7 +617,7 @@ async def scrape_linkedin_posts() -> tuple[list[dict], bool]:
                         logger.warning("10 consecutive empty searches — session likely dead. Stopping scrape.")
                         session_ok = False
                         break
-                await asyncio.sleep(random.uniform(5, 10))
+                await asyncio.sleep(random.uniform(10, 20))
 
             await _save_cookies(page)
         finally:

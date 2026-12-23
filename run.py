@@ -268,6 +268,9 @@ async def run_pipeline(dry_run: bool = False, scrape_only: bool = False):
 
     if not new_posts:
         logger.info("No new emails to send.")
+        if not session_ok:
+            logger.error("Cookie expired mid-scrape. Update LINKEDIN_COOKIES secret.")
+            sys.exit(1)
         return
 
     # Step 3: Send emails via API with template round-robin

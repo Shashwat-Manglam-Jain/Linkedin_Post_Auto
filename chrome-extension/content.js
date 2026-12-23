@@ -75,60 +75,91 @@ function stopScrolling() {
   if (scrollAbort) scrollAbort.abort();
 }
 
+function getScrollTop() {
+  return window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+}
+
+function getScrollHeight() {
+  return Math.max(
+    document.body.scrollHeight || 0,
+    document.documentElement.scrollHeight || 0,
+    document.body.offsetHeight || 0,
+    document.documentElement.offsetHeight || 0
+  );
+}
+
+function getViewportHeight() {
+  return window.innerHeight || document.documentElement.clientHeight;
+}
+
+function isNearBottom() {
+  return getScrollTop() + getViewportHeight() >= getScrollHeight() - 200;
+}
+
+function doScroll(px) {
+  const target = Math.min(getScrollTop() + px, getScrollHeight());
+  window.scrollTo({ top: target, behavior: "smooth" });
+}
+
 async function humanScroll() {
   scrolling = true;
   const ac = new AbortController();
   scrollAbort = ac;
 
   let noGrowth = 0;
-  let prevHeight = document.documentElement.scrollHeight;
+  let prevPos = getScrollTop();
 
   while (scrolling && !ac.signal.aborted) {
-    // Human-like: variable scroll distance
-    const scrollPx = rand(400, 900);
+    const scrollPx = rand(400, 800);
+    const beforePos = getScrollTop();
 
-    // Smooth scroll to look natural
-    window.scrollBy({ top: scrollPx, behavior: "smooth" });
+    doScroll(scrollPx);
+    await sleep(rand(900, 1600));
 
-    // Wait for smooth scroll animation to finish
-    await sleep(rand(800, 1500));
-
-    // Occasionally pause longer (reading a post)
-    if (Math.random() < 0.2) {
-      await sleep(rand(2000, 4000));
+    // Verify scroll actually moved
+    const afterPos = getScrollTop();
+    if (Math.abs(afterPos - beforePos) < 10) {
+      // scrollTo didn't work — force it
+      window.scroll(0, beforePos + scrollPx);
+      await sleep(500);
     }
 
-    // Occasionally scroll back up slightly (like re-reading)
+    if (Math.random() < 0.18) {
+      await sleep(rand(1500, 3500));
+    }
+
     if (Math.random() < 0.1) {
-      window.scrollBy({ top: -rand(100, 250), behavior: "smooth" });
-      await sleep(rand(600, 1200));
+      doScroll(-rand(80, 200));
+      await sleep(rand(500, 1000));
     }
 
-    // Wait for LinkedIn to lazy-load new content
-    await sleep(rand(2500, 4500));
+    await sleep(rand(2000, 4000));
 
     if (ac.signal.aborted) break;
 
-    const curHeight = document.documentElement.scrollHeight;
-    if (curHeight > prevHeight) {
+    const curPos = getScrollTop();
+    const curHeight = getScrollHeight();
+
+    if (curPos > prevPos + 50 || curHeight > prevPos) {
       noGrowth = 0;
-      prevHeight = curHeight;
-    } else {
+    } else if (isNearBottom()) {
       noGrowth++;
     }
+    prevPos = curPos;
 
-    // After no-growth, do one extra long wait in case content is still loading
     if (noGrowth === 2) {
       await sleep(5000);
-      const retryHeight = document.documentElement.scrollHeight;
-      if (retryHeight > prevHeight) {
+      doScroll(300);
+      await sleep(3000);
+      const retryPos = getScrollTop();
+      if (retryPos > curPos + 50) {
         noGrowth = 0;
-        prevHeight = retryHeight;
+        prevPos = retryPos;
         continue;
       }
     }
 
-    if (noGrowth >= 3) {
+    if (noGrowth >= 4) {
       scrolling = false;
       const emails = extractEmails();
       try {

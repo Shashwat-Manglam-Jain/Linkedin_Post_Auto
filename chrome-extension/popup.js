@@ -48,7 +48,7 @@ function sendMsg(msg) {
 startBtn.addEventListener("click", async () => {
   startBtn.disabled = true;
   stopBtn.disabled = false;
-  statusEl.textContent = "Scrolling page...";
+  statusEl.textContent = "Scrolling & expanding posts...";
   statusEl.className = "status active";
 
   const resp = await sendMsg({ type: "START_SCROLL" });
@@ -72,14 +72,10 @@ startBtn.addEventListener("click", async () => {
 
 stopBtn.addEventListener("click", async () => {
   if (stopBtn._poll) clearInterval(stopBtn._poll);
-  const resp = await sendMsg({ type: "STOP_SCROLL" });
+  statusEl.textContent = "Stopping — expanding remaining posts...";
+  await sendMsg({ type: "STOP_SCROLL" });
   startBtn.disabled = false;
   stopBtn.disabled = true;
-  statusEl.textContent = "Stopped";
-  statusEl.className = "status";
-  if (resp && resp.emails) {
-    renderEmails(resp.emails);
-  }
 });
 
 copyBtn.addEventListener("click", () => {
@@ -96,7 +92,7 @@ chrome.runtime.onMessage.addListener((msg) => {
     if (stopBtn._poll) clearInterval(stopBtn._poll);
     startBtn.disabled = false;
     stopBtn.disabled = true;
-    statusEl.textContent = "Done — scroll finished";
+    statusEl.textContent = "Done — all posts expanded";
     statusEl.className = "status";
     renderEmails(msg.emails || []);
   }

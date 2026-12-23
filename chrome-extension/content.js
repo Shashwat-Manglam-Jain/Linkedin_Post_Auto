@@ -34,6 +34,21 @@ function isValidEmail(email) {
   return true;
 }
 
+function expandAllPosts() {
+  const buttons = document.querySelectorAll(
+    'button[data-testid="expandable-text-button"], button.gjwkcb'
+  );
+  let clicked = 0;
+  buttons.forEach((btn) => {
+    const text = btn.innerText.toLowerCase().trim();
+    if (text.includes("more")) {
+      btn.click();
+      clicked++;
+    }
+  });
+  return clicked;
+}
+
 function extractEmails() {
   const text = document.body.innerText || "";
   const raw = text.match(EMAIL_RE) || [];
@@ -60,6 +75,14 @@ function stopScrolling() {
   }
 }
 
+async function expandAndExtract() {
+  expandAllPosts();
+  await new Promise((r) => setTimeout(r, 1500));
+  expandAllPosts();
+  await new Promise((r) => setTimeout(r, 500));
+  return extractEmails();
+}
+
 async function startScrolling() {
   if (scrolling) return;
   scrolling = true;
@@ -67,17 +90,19 @@ async function startScrolling() {
   let noGrowth = 0;
   let prevHeight = 0;
 
-  scrollInterval = setInterval(() => {
+  scrollInterval = setInterval(async () => {
     if (!scrolling) {
       clearInterval(scrollInterval);
       scrollInterval = null;
       return;
     }
 
+    expandAllPosts();
+
     const scrollPx = 600 + Math.floor(Math.random() * 600);
     window.scrollBy(0, scrollPx);
 
-    setTimeout(() => {
+    setTimeout(async () => {
       const curHeight = document.body.scrollHeight;
       if (curHeight > prevHeight) {
         noGrowth = 0;
@@ -88,7 +113,7 @@ async function startScrolling() {
 
       if (noGrowth >= 3) {
         stopScrolling();
-        const emails = extractEmails();
+        const emails = await expandAndExtract();
         chrome.runtime.sendMessage({
           type: "SCROLL_DONE",
           emails: emails,
@@ -105,8 +130,14 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     sendResponse({ status: "scrolling" });
   } else if (msg.type === "STOP_SCROLL") {
     stopScrolling();
-    const emails = extractEmails();
-    sendResponse({ status: "stopped", emails, count: emails.length });
+    expandAndExtract().then((emails) => {
+      chrome.runtime.sendMessage({
+        type: "SCROLL_DONE",
+        emails,
+        count: emails.length,
+      });
+    });
+    sendResponse({ status: "stopping" });
   } else if (msg.type === "GET_EMAILS") {
     const emails = extractEmails();
     sendResponse({ emails, count: emails.length });

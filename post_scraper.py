@@ -13,6 +13,7 @@ import random
 import logging
 from pathlib import Path
 from playwright.async_api import async_playwright, Page
+from playwright_stealth import Stealth
 
 logger = logging.getLogger(__name__)
 
@@ -460,14 +461,14 @@ async def _ensure_logged_in(page: Page) -> bool:
         logger.error("LINKEDIN_EMAIL or LINKEDIN_PASSWORD not set")
         return False
 
-    # Try cookies: env var → local file
+    # Single login attempt: env cookie → file cookie → credentials (once each, no retry)
     cookies_env = os.getenv("LINKEDIN_COOKIES", "")
     if cookies_env:
-        logger.info("Trying cookies for %s...", email[:25])
+        logger.info("Trying cookie for %s...", email[:25])
         if await _login_with_cookies(page, cookies_env):
-            logger.info("Logged in via cookies")
+            logger.info("Logged in via cookie")
             return True
-        logger.info("Cookies expired")
+        logger.info("Cookie expired — will try saved file or credentials once")
 
     if COOKIE_PATH.exists():
         try:
@@ -477,7 +478,6 @@ async def _ensure_logged_in(page: Page) -> bool:
         except Exception:
             pass
 
-    # Fall back to credentials
     await page.context.clear_cookies()
     return await _login_with_credentials(page, email, password)
 
@@ -585,18 +585,34 @@ async def scrape_linkedin_posts() -> tuple[list[dict], bool]:
     session_ok = True
 
     async with async_playwright() as pw:
-        browser = await pw.chromium.launch(headless=True)
+        browser = await pw.chromium.launch(
+            headless=True,
+            args=[
+                "--disable-blink-features=AutomationControlled",
+                "--no-sandbox",
+            ],
+        )
         try:
             context = await browser.new_context(
                 user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
                 viewport={"width": 1280, "height": 800},
                 locale="en-US",
+                timezone_id="Asia/Kolkata",
+                extra_http_headers={"Accept-Language": "en-US,en;q=0.9"},
             )
             page = await context.new_page()
+            stealth = Stealth()
+            await stealth.apply_stealth_async(page)
 
             if not await _ensure_logged_in(page):
                 logger.error("Could not log into LinkedIn. Aborting scrape.")
                 return [], False
+
+            # Warm up — browse feed like a real user before searching
+            logger.info("Warming up session (browsing feed)...")
+            await asyncio.sleep(random.uniform(3, 5))
+            await page.evaluate("window.scrollBy(0, 500)")
+            await asyncio.sleep(random.uniform(2, 4))
 
             consecutive_failures = 0
             for i, query in enumerate(queries):

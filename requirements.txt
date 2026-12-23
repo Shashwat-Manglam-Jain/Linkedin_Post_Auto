@@ -1,3 +1,4 @@
 httpx
 python-dotenv
 playwright
+playwright-stealth

@@ -69,9 +69,9 @@ async function setTemplateCounter(val) {
   await chrome.storage.local.set({ templateCounter: val });
 }
 
-// Load saved validate toggle state (default: true)
+// Load saved validate toggle state (default: OFF)
 chrome.storage.local.get("validateEmails", (data) => {
-  validateToggle.checked = data.validateEmails !== false;
+  validateToggle.checked = data.validateEmails === true;
 });
 validateToggle.addEventListener("change", () => {
   chrome.storage.local.set({ validateEmails: validateToggle.checked });

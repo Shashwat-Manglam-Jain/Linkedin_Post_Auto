@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "LinkedIn Email Scraper",
-  "version": "1.2",
-  "description": "Scroll LinkedIn search results and extract emails from posts",
+  "name": "Email Scraper",
+  "version": "2.0",
+  "description": "Scroll any page and extract emails via regex",
   "permissions": ["activeTab", "scripting"],
   "icons": {
     "16": "icon16.png",
@@ -17,12 +17,5 @@
       "32": "icon32.png",
       "48": "icon48.png"
     }
-  },
-  "content_scripts": [
-    {
-      "matches": ["https://www.linkedin.com/*"],
-      "js": ["content.js"],
-      "run_at": "document_idle"
-    }
-  ]
+  }
 }

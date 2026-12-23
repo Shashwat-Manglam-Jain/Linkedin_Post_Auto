@@ -38,15 +38,8 @@ function extractEmails() {
   const seen = new Set();
   const valid = [];
 
-  const posts = document.querySelectorAll(
-    '[data-testid="expandable-text-box"], [data-view-name="feed-commentary"]'
-  );
-  let allText = "";
-  posts.forEach((el) => {
-    allText += " " + el.textContent;
-  });
-
-  allText += " " + (document.body.innerText || "");
+  // Grab all visible text from the entire page
+  const allText = document.body.innerText || document.body.textContent || "";
 
   const raw = allText.match(EMAIL_RE) || [];
   for (const e of raw) {
@@ -96,9 +89,34 @@ function isNearBottom() {
   return getScrollTop() + getViewportHeight() >= getScrollHeight() - 200;
 }
 
-function doScroll(px) {
-  const target = Math.min(getScrollTop() + px, getScrollHeight());
+async function scrollDown(px) {
+  const before = getScrollTop();
+  const target = before + px;
+
+  // Try smooth scroll first
   window.scrollTo({ top: target, behavior: "smooth" });
+  await sleep(800);
+
+  // If smooth didn't work, force it
+  if (Math.abs(getScrollTop() - before) < 10) {
+    window.scroll(0, target);
+    await sleep(300);
+  }
+
+  // Last resort: scrollIntoView on an element near the target
+  if (Math.abs(getScrollTop() - before) < 10) {
+    const all = document.querySelectorAll("*");
+    for (const el of all) {
+      const rect = el.getBoundingClientRect();
+      if (rect.top > getViewportHeight() && rect.top < getViewportHeight() + px) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        await sleep(500);
+        break;
+      }
+    }
+  }
+
+  return getScrollTop() - before;
 }
 
 async function humanScroll() {
@@ -106,60 +124,59 @@ async function humanScroll() {
   const ac = new AbortController();
   scrollAbort = ac;
 
-  let noGrowth = 0;
-  let prevPos = getScrollTop();
+  let stuckCount = 0;
+  let prevHeight = getScrollHeight();
 
   while (scrolling && !ac.signal.aborted) {
-    const scrollPx = rand(400, 800);
-    const beforePos = getScrollTop();
+    const scrollPx = rand(500, 900);
+    const moved = await scrollDown(scrollPx);
 
-    doScroll(scrollPx);
-    await sleep(rand(900, 1600));
-
-    // Verify scroll actually moved
-    const afterPos = getScrollTop();
-    if (Math.abs(afterPos - beforePos) < 10) {
-      // scrollTo didn't work — force it
-      window.scroll(0, beforePos + scrollPx);
-      await sleep(500);
+    // Human-like random pause (reading)
+    if (Math.random() < 0.15) {
+      await sleep(rand(1500, 3000));
     }
 
-    if (Math.random() < 0.18) {
-      await sleep(rand(1500, 3500));
+    // Occasional small scroll-back
+    if (Math.random() < 0.08) {
+      window.scrollBy(0, -rand(60, 150));
+      await sleep(rand(400, 800));
     }
 
-    if (Math.random() < 0.1) {
-      doScroll(-rand(80, 200));
-      await sleep(rand(500, 1000));
-    }
-
-    await sleep(rand(2000, 4000));
+    // Wait 5 seconds for infinite-scroll content to load
+    await sleep(5000);
 
     if (ac.signal.aborted) break;
 
-    const curPos = getScrollTop();
-    const curHeight = getScrollHeight();
+    const newHeight = getScrollHeight();
+    const atBottom = isNearBottom();
 
-    if (curPos > prevPos + 50 || curHeight > prevPos) {
-      noGrowth = 0;
-    } else if (isNearBottom()) {
-      noGrowth++;
+    if (newHeight > prevHeight) {
+      // Page grew — new content loaded, reset counter
+      stuckCount = 0;
+      prevHeight = newHeight;
+    } else if (moved < 20 && atBottom) {
+      // Didn't move and at bottom — truly stuck
+      stuckCount++;
+    } else if (atBottom) {
+      // At bottom but page didn't grow — might still be loading
+      stuckCount++;
+    } else {
+      // Still scrolling through existing content
+      stuckCount = 0;
     }
-    prevPos = curPos;
 
-    if (noGrowth === 2) {
-      await sleep(5000);
-      doScroll(300);
-      await sleep(3000);
-      const retryPos = getScrollTop();
-      if (retryPos > curPos + 50) {
-        noGrowth = 0;
-        prevPos = retryPos;
+    // On 3rd stuck, give one last long wait
+    if (stuckCount === 3) {
+      await sleep(6000);
+      const retryHeight = getScrollHeight();
+      if (retryHeight > prevHeight) {
+        stuckCount = 0;
+        prevHeight = retryHeight;
         continue;
       }
     }
 
-    if (noGrowth >= 4) {
+    if (stuckCount >= 4) {
       scrolling = false;
       const emails = extractEmails();
       try {

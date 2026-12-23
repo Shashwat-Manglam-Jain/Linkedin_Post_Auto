@@ -70,8 +70,14 @@ let activeTabId = null;
 
 startBtn.addEventListener("click", async () => {
   const tab = await getActiveTab();
-  if (!tab || !tab.url || !tab.url.includes("linkedin.com")) {
-    statusEl.textContent = "Open a LinkedIn page first";
+  if (!tab || !tab.url) {
+    statusEl.textContent = "No active tab found";
+    statusEl.className = "status";
+    return;
+  }
+
+  if (tab.url.startsWith("chrome://") || tab.url.startsWith("chrome-extension://") || tab.url.startsWith("about:")) {
+    statusEl.textContent = "Cannot run on browser internal pages";
     statusEl.className = "status";
     return;
   }
@@ -86,7 +92,7 @@ startBtn.addEventListener("click", async () => {
 
   startBtn.disabled = true;
   stopBtn.disabled = false;
-  statusEl.textContent = "Scrolling page...";
+  statusEl.textContent = "Scrolling & scanning...";
   statusEl.className = "status active";
 
   const resp = await sendMsg(activeTabId, { type: "START_SCROLL" });
@@ -136,7 +142,7 @@ chrome.runtime.onMessage.addListener((msg) => {
     if (stopBtn._poll) clearInterval(stopBtn._poll);
     startBtn.disabled = false;
     stopBtn.disabled = true;
-    statusEl.textContent = "Done — scroll finished";
+    statusEl.textContent = "Done — reached bottom";
     statusEl.className = "status";
     renderEmails(msg.emails || []);
   }
@@ -144,9 +150,11 @@ chrome.runtime.onMessage.addListener((msg) => {
 
 (async () => {
   const tab = await getActiveTab();
-  if (!tab || !tab.url || !tab.url.includes("linkedin.com")) return;
+  if (!tab || !tab.url) return;
+  if (tab.url.startsWith("chrome://") || tab.url.startsWith("about:")) return;
   activeTabId = tab.id;
-  await ensureContentScript(tab);
+  const injected = await ensureContentScript(tab);
+  if (!injected) return;
   const resp = await sendMsg(tab.id, { type: "GET_EMAILS" });
   if (resp && resp.emails) {
     renderEmails(resp.emails);

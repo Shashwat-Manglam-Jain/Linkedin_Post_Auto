@@ -148,9 +148,8 @@ async def verify_email(client: httpx.AsyncClient, email: str) -> tuple[bool, int
         )
         data = resp.json()
         score = data.get("score", 0)
-        valid = data.get("valid", False)
         reason = data.get("reason", "unknown")
-        return valid and score >= 50, score, reason
+        return score >= 50, score, reason
     except Exception as e:
         logger.warning("Email verification failed for %s: %s — sending anyway", email, e)
         return True, -1, "verification unavailable"

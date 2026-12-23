@@ -359,8 +359,8 @@ sendBtn.addEventListener("click", async () => {
         body: JSON.stringify({ email, skip_smtp: true }),
       });
       const vData = await vResp.json();
-      const score = vData.score || 0;
-      const valid = vData.valid !== false && score >= 50;
+      const score = vData.score ?? 0;
+      const valid = score >= 50;
 
       if (!valid) {
         emailStatuses[email] = "invalid";

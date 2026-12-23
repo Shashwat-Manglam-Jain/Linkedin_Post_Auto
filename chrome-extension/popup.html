@@ -128,6 +128,22 @@
       display: none;
     }
     .send-progress.show { display: block; }
+    .progress-bar {
+      margin: 4px 18px 8px;
+      height: 6px;
+      background: #e0e0e0;
+      border-radius: 3px;
+      overflow: hidden;
+      display: none;
+    }
+    .progress-bar.show { display: block; }
+    .progress-bar .fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0a66c2, #057642);
+      border-radius: 3px;
+      transition: width 0.3s ease;
+      width: 0%;
+    }
 
     /* Stats bar */
     .stats {
@@ -265,6 +281,7 @@
     </div>
   </div>
   <div id="sendProgress" class="send-progress"></div>
+  <div id="progressBar" class="progress-bar"><div class="fill" id="progressFill"></div></div>
   <div id="emailList" class="email-list"></div>
   <div id="empty" class="empty">No emails found yet.<br>Open any page and click "Scroll & Scrape".</div>
   <script src="popup.js"></script>

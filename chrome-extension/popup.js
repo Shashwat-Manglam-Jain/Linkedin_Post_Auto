@@ -17,6 +17,8 @@ const statNew = document.getElementById("statNew");
 const statSkip = document.getElementById("statSkip");
 const statSent = document.getElementById("statSent");
 const syncStatus = document.getElementById("syncStatus");
+const progressBar = document.getElementById("progressBar");
+const progressFill = document.getElementById("progressFill");
 
 const API_URL = "https://mail-resume.vercel.app";
 const GITHUB_DB_URL = "https://raw.githubusercontent.com/Shashwat-Manglam-Jain/Linkedin_Post_Auto/main/data/sent_emails.json";
@@ -356,8 +358,13 @@ sendBtn.addEventListener("click", async () => {
   let failCount = 0;
   let skipCount = 0;
 
+  progressBar.classList.add("show");
+  progressFill.style.width = "0%";
+
   for (let i = 0; i < candidates.length; i++) {
     const email = candidates[i];
+    const pct = Math.round(((i + 1) / candidates.length) * 100);
+    progressFill.style.width = pct + "%";
 
     // Re-check DB right before send (another tab may have saved it)
     const freshCheck = await checkEmail(email, roleKey);
@@ -385,6 +392,7 @@ sendBtn.addEventListener("click", async () => {
       form.append("experience_years", "1");
       form.append("hr_name", "");
       form.append("company_name", "");
+      form.append("skip_validation", "true");
 
       const resp = await fetch(`${API_URL}/send-direct`, {
         method: "POST",
@@ -414,6 +422,7 @@ sendBtn.addEventListener("click", async () => {
 
   await setTemplateCounter(counter);
 
+  progressFill.style.width = "100%";
   const skipped = collectedEmails.length - candidates.length + skipCount;
   sendProgress.textContent = `Done! Sent: ${sentCount} | Failed: ${failCount} | Skipped: ${skipped}`;
   sendBtn.disabled = false;

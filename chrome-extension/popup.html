@@ -40,6 +40,7 @@
     button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
     button:active:not(:disabled) { transform: translateY(0); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
+    #scrapeBtn { background: #7c3aed; color: white; }
     #startBtn { background: #0a66c2; color: white; }
     #stopBtn { background: #b24020; color: white; }
     #copyBtn { background: #057642; color: white; }
@@ -223,6 +224,7 @@
     </div>
   </div>
   <div class="controls">
+    <button id="scrapeBtn">Scrape</button>
     <button id="startBtn">Scroll & Scrape</button>
     <button id="stopBtn" disabled>Stop</button>
     <button id="copyBtn" disabled>Copy All</button>

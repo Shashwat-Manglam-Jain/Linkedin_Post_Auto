@@ -1,3 +1,4 @@
+const scrapeBtn = document.getElementById("scrapeBtn");
 const startBtn = document.getElementById("startBtn");
 const stopBtn = document.getElementById("stopBtn");
 const copyBtn = document.getElementById("copyBtn");
@@ -194,9 +195,42 @@ function sendMsg(tabId, msg) {
   });
 }
 
-// ── Scroll ──────────────────────────────────────────────────────────
+// ── Scrape (no scroll) ──────────────────────────────────────────────
 
 let activeTabId = null;
+
+scrapeBtn.addEventListener("click", async () => {
+  const tab = await getActiveTab();
+  if (!tab || !tab.url) {
+    statusEl.textContent = "No active tab found";
+    statusEl.className = "status";
+    return;
+  }
+  if (tab.url.startsWith("chrome://") || tab.url.startsWith("chrome-extension://") || tab.url.startsWith("about:")) {
+    statusEl.textContent = "Cannot run on browser internal pages";
+    statusEl.className = "status";
+    return;
+  }
+  activeTabId = tab.id;
+  const injected = await ensureContentScript(tab);
+  if (!injected) {
+    statusEl.textContent = "Cannot inject into this page — try refreshing";
+    statusEl.className = "status";
+    return;
+  }
+  statusEl.textContent = "Scraping current page...";
+  statusEl.className = "status active";
+  const resp = await sendMsg(activeTabId, { type: "GET_EMAILS" });
+  if (resp && resp.emails) {
+    renderEmails(resp.emails);
+    statusEl.textContent = `Found ${resp.emails.length} emails`;
+  } else {
+    statusEl.textContent = "No emails found on this page";
+  }
+  statusEl.className = "status";
+});
+
+// ── Scroll & Scrape ─────────────────────────────────────────────────
 
 startBtn.addEventListener("click", async () => {
   const tab = await getActiveTab();

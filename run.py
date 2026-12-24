@@ -240,7 +240,7 @@ async def run_followup(dry_run: bool = False):
                 attach_resume=False,
             )
 
-            if result.get("status") in ("queued", "sent"):
+            if result.get("status") == "sent":
                 record_followup(email)
                 sent_count += 1
             else:
@@ -349,7 +349,7 @@ async def run_pipeline(dry_run: bool = False, scrape_only: bool = False):
                 role_key=role_key, template_style=template,
             )
 
-            status = "sent" if result.get("status") in ("queued", "sent") else "failed"
+            status = "sent" if result.get("status") == "sent" else "failed"
             pending_records.append(dict(
                 email=email, company=company, hr_name=hr_name,
                 role_key=role_key, job_title=ROLE_TITLES.get(role_key, "Software Engineer"),

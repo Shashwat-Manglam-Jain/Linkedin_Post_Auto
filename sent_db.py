@@ -7,6 +7,7 @@ import fcntl
 logger = logging.getLogger(__name__)
 
 DB_PATH = Path(__file__).parent / "data" / "sent_emails.json"
+LOCK_PATH = DB_PATH.with_suffix(".lock")
 
 
 def _ensure_file():
@@ -27,16 +28,30 @@ def load_sent() -> list[dict]:
 def _save(records: list[dict]):
     _ensure_file()
     tmp = DB_PATH.with_suffix(".tmp")
-    with open(tmp, "w") as f:
-        fcntl.flock(f, fcntl.LOCK_EX)
-        json.dump(records, f, indent=2, default=str)
-        fcntl.flock(f, fcntl.LOCK_UN)
-    tmp.replace(DB_PATH)
+    with open(LOCK_PATH, "w") as lock_f:
+        fcntl.flock(lock_f, fcntl.LOCK_EX)
+        with open(tmp, "w") as f:
+            json.dump(records, f, indent=2, default=str)
+        tmp.replace(DB_PATH)
 
 
-def is_already_sent(email: str) -> bool:
+def is_already_sent(email: str, cooldown_days: int = 30) -> bool:
     email = email.lower().strip()
-    return any(r["email"].lower().strip() == email for r in load_sent())
+    cutoff = datetime.now(timezone.utc) - timedelta(days=cooldown_days)
+    for r in load_sent():
+        if r["email"].lower().strip() != email:
+            continue
+        if r.get("status") == "dry_run":
+            continue
+        try:
+            sent_at = datetime.fromisoformat(r["sent_at"])
+            if sent_at.tzinfo is None:
+                sent_at = sent_at.replace(tzinfo=timezone.utc)
+            if sent_at >= cutoff:
+                return True
+        except (ValueError, KeyError):
+            return True
+    return False
 
 
 def record_sent(email: str, company: str, hr_name: str = "",

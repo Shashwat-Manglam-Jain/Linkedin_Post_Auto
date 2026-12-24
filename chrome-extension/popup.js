@@ -36,16 +36,16 @@ async function getLocalDB() {
   return data.sentEmails || {};
 }
 
-async function saveToLocalDB(email, roleKey) {
+async function saveToLocalDB(email, roleKey, status = "sent") {
   const db = await getLocalDB();
-  db[email] = { role: roleKey, date: new Date().toISOString() };
+  db[email] = { role: roleKey, date: new Date().toISOString(), status };
   await chrome.storage.local.set({ sentEmails: db });
 }
 
 async function saveBatchToLocalDB(entries) {
   const db = await getLocalDB();
   for (const e of entries) {
-    db[e.email] = { role: e.role, date: e.date };
+    db[e.email] = { role: e.role, date: e.date, status: e.status || "sent" };
   }
   await chrome.storage.local.set({ sentEmails: db });
 }
@@ -54,6 +54,7 @@ async function checkEmail(email, roleKey) {
   const db = await getLocalDB();
   const entry = db[email];
   if (!entry) return "new";
+  if (entry.status === "fail" || entry.status === "pending") return "new";
   const age = Date.now() - new Date(entry.date).getTime();
   if (age >= THIRTY_DAYS) return "new";
   if (entry.role === roleKey) return "skip";
@@ -68,6 +69,14 @@ async function getTemplateCounter() {
 async function setTemplateCounter(val) {
   await chrome.storage.local.set({ templateCounter: val });
 }
+
+// Re-render email list when role changes (skip/new depends on role)
+roleSelect.addEventListener("change", () => {
+  if (collectedEmails.length > 0) {
+    emailStatuses = {};
+    renderEmails(collectedEmails);
+  }
+});
 
 // Load saved validate toggle state (default: OFF)
 chrome.storage.local.get("validateEmails", (data) => {
@@ -94,13 +103,13 @@ async function syncGitHubDB() {
       const newRole = r.role_key || "software_engineer";
 
       if (!existing) {
-        db[email] = { role: newRole, date: newDate };
+        db[email] = { role: newRole, date: newDate, status: "sent" };
         added++;
       } else {
         const existingTime = new Date(existing.date).getTime();
         const newTime = new Date(newDate).getTime();
         if (newTime > existingTime) {
-          db[email] = { role: newRole, date: newDate };
+          db[email] = { role: newRole, date: newDate, status: "sent" };
           added++;
         }
       }
@@ -139,11 +148,13 @@ async function renderEmails(emails) {
   // Check all emails against local DB and mark already-sent ones
   const db = await getLocalDB();
   const THIRTY = 30 * 24 * 60 * 60 * 1000;
+  const selectedRole = roleSelect.value;
   for (const email of emails) {
     const entry = db[email];
     if (entry) {
+      if (entry.status === "fail" || entry.status === "pending") continue;
       const age = Date.now() - new Date(entry.date).getTime();
-      if (age < THIRTY) {
+      if (age < THIRTY && entry.role === selectedRole) {
         emailStatuses[email] = "skip";
       }
     }
@@ -427,8 +438,8 @@ sendBtn.addEventListener("click", async () => {
       }
     }
 
-    // Save to DB NOW before sending (parallel-safe)
-    await saveToLocalDB(email, roleKey);
+    // Save as "pending" before sending (parallel-tab safety)
+    await saveToLocalDB(email, roleKey, "pending");
 
     const template = TEMPLATES[counter % TEMPLATES.length];
     counter++;
@@ -454,20 +465,24 @@ sendBtn.addEventListener("click", async () => {
         const err = await resp.text();
         console.error(`Send failed for ${email}:`, err);
         emailStatuses[email] = "fail";
+        await saveToLocalDB(email, roleKey, "fail");
         failCount++;
       } else {
         const result = await resp.json();
-        if (result.status === "sent" || result.status === "queued") {
+        if (result.status === "sent") {
           emailStatuses[email] = "sent";
+          await saveToLocalDB(email, roleKey, "sent");
           sentCount++;
         } else {
           emailStatuses[email] = "fail";
+          await saveToLocalDB(email, roleKey, "fail");
           failCount++;
         }
       }
     } catch (e) {
       console.error(`Send error for ${email}:`, e);
       emailStatuses[email] = "fail";
+      await saveToLocalDB(email, roleKey, "fail");
       failCount++;
     }
 
@@ -484,6 +499,10 @@ sendBtn.addEventListener("click", async () => {
   progressFill.style.width = "100%";
   const skipped = collectedEmails.length - candidates.length + skipCount;
   sendProgress.textContent = `Done! Sent: ${sentCount} | Failed: ${failCount} | Skipped: ${skipped}`;
+  setTimeout(() => {
+    progressBar.classList.remove("show");
+    progressFill.style.width = "0%";
+  }, 5000);
   sendBtn.disabled = false;
   startBtn.disabled = false;
 });

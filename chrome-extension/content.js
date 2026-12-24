@@ -1,4 +1,6 @@
-if (window.__emailScraperLoaded) { /* already injected */ } else {
+if (window.__emailScraperLoaded && chrome.runtime?.id) {
+  /* already injected and extension context still alive */
+} else {
 window.__emailScraperLoaded = true;
 
 const EMAIL_RE = /[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g;
@@ -41,17 +43,55 @@ function extractEmails() {
   const seen = new Set();
   const valid = [];
 
-  // Grab all visible text from the entire page
-  const allText = document.body.innerText || document.body.textContent || "";
-
-  const raw = allText.match(EMAIL_RE) || [];
-  for (const e of raw) {
-    const lower = e.toLowerCase().trim();
-    if (!seen.has(lower) && isValidEmail(lower)) {
-      seen.add(lower);
-      valid.push(lower);
+  function collect(text) {
+    if (!text) return;
+    const raw = text.match(EMAIL_RE) || [];
+    for (const e of raw) {
+      const lower = e.toLowerCase().trim();
+      if (!seen.has(lower) && isValidEmail(lower)) {
+        seen.add(lower);
+        valid.push(lower);
+      }
     }
   }
+
+  // 1. All visible text on the page
+  collect(document.body.innerText || document.body.textContent || "");
+
+  // 2. Input and textarea values (temp mail sites put email in input fields)
+  document.querySelectorAll("input, textarea").forEach((el) => {
+    collect(el.value);
+    collect(el.placeholder);
+  });
+
+  // 3. mailto: links
+  document.querySelectorAll('a[href^="mailto:"]').forEach((el) => {
+    collect(el.href.replace("mailto:", "").split("?")[0]);
+  });
+
+  // 4. Attributes that may contain emails
+  document.querySelectorAll("[title], [alt], [data-email], [data-clipboard-text], [email], [data-hovercard-id]").forEach((el) => {
+    collect(el.getAttribute("title"));
+    collect(el.getAttribute("alt"));
+    collect(el.getAttribute("data-email"));
+    collect(el.getAttribute("data-clipboard-text"));
+    collect(el.getAttribute("email"));
+    collect(el.getAttribute("data-hovercard-id"));
+  });
+
+  // 5. Same-origin iframes (Gmail renders email bodies in iframes)
+  document.querySelectorAll("iframe").forEach((iframe) => {
+    try {
+      const iDoc = iframe.contentDocument || iframe.contentWindow?.document;
+      if (iDoc && iDoc.body) {
+        collect(iDoc.body.innerText || iDoc.body.textContent || "");
+        iDoc.querySelectorAll("input, textarea").forEach((el) => collect(el.value));
+      }
+    } catch (_) {
+      // cross-origin iframe, skip
+    }
+  });
+
   return valid;
 }
 

@@ -358,8 +358,15 @@ copyBtn.addEventListener("click", () => {
 
 // ── Send All ────────────────────────────────────────────────────────
 
+let progressHideTimer = null;
+
 sendBtn.addEventListener("click", async () => {
   if (collectedEmails.length === 0) return;
+
+  if (progressHideTimer) {
+    clearTimeout(progressHideTimer);
+    progressHideTimer = null;
+  }
 
   const roleKey = roleSelect.value;
   sendBtn.disabled = true;
@@ -499,9 +506,10 @@ sendBtn.addEventListener("click", async () => {
   progressFill.style.width = "100%";
   const skipped = collectedEmails.length - candidates.length + skipCount;
   sendProgress.textContent = `Done! Sent: ${sentCount} | Failed: ${failCount} | Skipped: ${skipped}`;
-  setTimeout(() => {
+  progressHideTimer = setTimeout(() => {
     progressBar.classList.remove("show");
     progressFill.style.width = "0%";
+    progressHideTimer = null;
   }, 5000);
   sendBtn.disabled = false;
   startBtn.disabled = false;

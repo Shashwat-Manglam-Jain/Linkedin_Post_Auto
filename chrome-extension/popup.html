@@ -265,37 +265,6 @@
     #syncBtn:hover { background: #e3f2fd; }
     #syncBtn:disabled { opacity: 0.4; cursor: not-allowed; }
 
-    /* Token bar */
-    .token-bar {
-      padding: 6px 18px;
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-    .token-bar input {
-      flex: 1;
-      padding: 5px 8px;
-      border: 1px solid #ccc;
-      border-radius: 8px;
-      font-size: 11px;
-      outline: none;
-      font-family: 'SF Mono', 'Consolas', monospace;
-    }
-    .token-bar input:focus { border-color: #0a66c2; }
-    .token-bar input.saved { border-color: #057642; background: #f0fdf4; }
-    .token-bar button {
-      flex: none;
-      padding: 4px 10px;
-      font-size: 11px;
-      border-radius: 12px;
-      border: 1px solid #ccc;
-      background: white;
-      color: #0a66c2;
-      cursor: pointer;
-      font-weight: 600;
-    }
-    .token-bar button:hover { background: #e3f2fd; }
-
     /* Queries section */
     .queries-section {
       padding: 10px 18px;
@@ -422,10 +391,6 @@
     <button id="syncBtn">Sync DB</button>
     <button id="queriesToggle">Queries</button>
   </div>
-  <div id="tokenBar" class="token-bar">
-    <input type="password" id="ghToken" placeholder="GitHub PAT (for push sync)" spellcheck="false">
-    <button id="saveTokenBtn">Save</button>
-  </div>
   <div id="queriesSection" class="queries-section">
     <div class="queries-header">
       <label>LinkedIn Search Queries</label>
@@ -476,6 +441,7 @@
   <div id="progressBar" class="progress-bar"><div class="fill" id="progressFill"></div></div>
   <div id="emailList" class="email-list"></div>
   <div id="empty" class="empty">No emails found yet.<br>Open any page and click "Scroll & Scrape".</div>
+  <script src="config.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

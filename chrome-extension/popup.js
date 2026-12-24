@@ -207,41 +207,17 @@ async function ensureGitHubSync() {
   return result;
 }
 
-// ── GitHub Token & Push Sync ────────────────────────────────────────
+// ── GitHub Push Sync ────────────────────────────────────────────────
 
-const ghTokenInput = document.getElementById("ghToken");
-const saveTokenBtn = document.getElementById("saveTokenBtn");
-
-chrome.storage.local.get("ghToken", (data) => {
-  if (data.ghToken) {
-    ghTokenInput.value = "••••••••••••";
-    ghTokenInput.classList.add("saved");
-    saveTokenBtn.textContent = "Saved";
-  }
-});
-
-saveTokenBtn.addEventListener("click", () => {
-  const token = ghTokenInput.value.trim();
-  if (!token || token === "••••••••••••") return;
-  chrome.storage.local.set({ ghToken: token }, () => {
-    ghTokenInput.value = "••••••••••••";
-    ghTokenInput.classList.add("saved");
-    saveTokenBtn.textContent = "Saved";
-    setTimeout(() => { saveTokenBtn.textContent = "Save"; }, 2000);
-  });
-});
-
-ghTokenInput.addEventListener("focus", () => {
-  if (ghTokenInput.value === "••••••••••••") {
-    ghTokenInput.value = "";
-    ghTokenInput.classList.remove("saved");
-  }
-});
+function getGitHubToken() {
+  return (typeof CONFIG !== "undefined" && CONFIG.GITHUB_TOKEN && CONFIG.GITHUB_TOKEN !== "YOUR_GITHUB_PAT_HERE")
+    ? CONFIG.GITHUB_TOKEN
+    : null;
+}
 
 async function pushToGitHub() {
-  const tokenData = await chrome.storage.local.get("ghToken");
-  const token = tokenData.ghToken;
-  if (!token) return { pushed: 0, error: "No GitHub token — add your PAT to enable push" };
+  const token = getGitHubToken();
+  if (!token) return { pushed: 0, error: "No token — set GITHUB_TOKEN in config.js" };
 
   try {
     const getResp = await fetch(

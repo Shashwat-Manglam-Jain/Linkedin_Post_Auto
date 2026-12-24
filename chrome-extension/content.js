@@ -1,7 +1,12 @@
-if (window.__emailScraperLoaded && chrome.runtime?.id) {
-  /* already injected and extension context still alive */
-} else {
-window.__emailScraperLoaded = true;
+// Remove old listener if re-injected after extension reload
+if (window.__emailScraperListener) {
+  try { chrome.runtime.onMessage.removeListener(window.__emailScraperListener); } catch (_) {}
+}
+if (window.__emailScrollAbort) {
+  try { window.__emailScrollAbort.abort(); } catch (_) {}
+}
+
+(function () {
 
 const EMAIL_RE = /[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g;
 
@@ -55,21 +60,17 @@ function extractEmails() {
     }
   }
 
-  // 1. All visible text on the page
   collect(document.body.innerText || document.body.textContent || "");
 
-  // 2. Input and textarea values (temp mail sites put email in input fields)
   document.querySelectorAll("input, textarea").forEach((el) => {
     collect(el.value);
     collect(el.placeholder);
   });
 
-  // 3. mailto: links
   document.querySelectorAll('a[href^="mailto:"]').forEach((el) => {
     collect(el.href.replace("mailto:", "").split("?")[0]);
   });
 
-  // 4. Attributes that may contain emails
   document.querySelectorAll("[title], [alt], [data-email], [data-clipboard-text], [email], [data-hovercard-id]").forEach((el) => {
     collect(el.getAttribute("title"));
     collect(el.getAttribute("alt"));
@@ -79,7 +80,6 @@ function extractEmails() {
     collect(el.getAttribute("data-hovercard-id"));
   });
 
-  // 5. Same-origin iframes (Gmail renders email bodies in iframes)
   document.querySelectorAll("iframe").forEach((iframe) => {
     try {
       const iDoc = iframe.contentDocument || iframe.contentWindow?.document;
@@ -87,9 +87,7 @@ function extractEmails() {
         collect(iDoc.body.innerText || iDoc.body.textContent || "");
         iDoc.querySelectorAll("input, textarea").forEach((el) => collect(el.value));
       }
-    } catch (_) {
-      // cross-origin iframe, skip
-    }
+    } catch (_) {}
   });
 
   return valid;
@@ -100,7 +98,6 @@ function rand(min, max) {
 }
 
 let scrolling = false;
-let scrollAbort = null;
 
 function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
@@ -108,7 +105,27 @@ function sleep(ms) {
 
 function stopScrolling() {
   scrolling = false;
-  if (scrollAbort) scrollAbort.abort();
+  if (window.__emailScrollAbort) window.__emailScrollAbort.abort();
+}
+
+function findScrollContainer() {
+  const selectors = [
+    '.scaffold-layout__main',
+    '.scaffold-layout__content',
+    'main.scaffold-layout__main',
+    'main',
+  ];
+  for (const sel of selectors) {
+    const el = document.querySelector(sel);
+    if (el && el.scrollHeight > el.clientHeight) return el;
+  }
+  return null;
+}
+
+function getScrollHeight() {
+  const container = findScrollContainer();
+  if (container) return container.scrollHeight;
+  return Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
 }
 
 function scrollToBottom() {
@@ -116,23 +133,38 @@ function scrollToBottom() {
   window.scrollTo(0, h);
   document.documentElement.scrollTop = h;
   document.body.scrollTop = h;
+
+  const container = findScrollContainer();
+  if (container) container.scrollTop = container.scrollHeight;
+
+  const lastItem = document.querySelector(
+    '.search-results-container > div:last-child, ' +
+    '.reusable-search__entity-result-list > li:last-child, ' +
+    '.scaffold-finite-scroll__content > div:last-child'
+  );
+  if (lastItem) lastItem.scrollIntoView({ behavior: "instant", block: "end" });
 }
 
 async function humanScroll() {
   scrolling = true;
   const ac = new AbortController();
-  scrollAbort = ac;
+  window.__emailScrollAbort = ac;
 
   let noGrowth = 0;
-  let prevHeight = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+  let prevHeight = getScrollHeight();
 
   while (scrolling && !ac.signal.aborted) {
     scrollToBottom();
+
+    // Try clicking LinkedIn "Show more results" button if present
+    const showMore = document.querySelector('button.scaffold-finite-scroll__load-button, button[aria-label*="more results"]');
+    if (showMore) { showMore.click(); await sleep(2000); }
+
     await sleep(5000);
 
     if (ac.signal.aborted) break;
 
-    const newHeight = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
+    const newHeight = getScrollHeight();
 
     if (newHeight > prevHeight) {
       noGrowth = 0;
@@ -141,7 +173,7 @@ async function humanScroll() {
       noGrowth++;
     }
 
-    if (noGrowth >= 3) {
+    if (noGrowth >= 15) {
       scrolling = false;
       const emails = extractEmails();
       try {
@@ -156,7 +188,7 @@ async function humanScroll() {
   }
 }
 
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+function messageHandler(msg, sender, sendResponse) {
   if (msg.type === "START_SCROLL") {
     humanScroll();
     sendResponse({ status: "scrolling" });
@@ -169,6 +201,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     sendResponse({ emails, count: emails.length });
   }
   return true;
-});
+}
 
-} // end guard
+window.__emailScraperListener = messageHandler;
+chrome.runtime.onMessage.addListener(messageHandler);
+
+})();

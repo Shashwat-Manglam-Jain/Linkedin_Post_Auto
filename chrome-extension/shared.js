@@ -59,7 +59,6 @@ function buildLinkedInURL(query) {
   const params = new URLSearchParams({
     keywords: query,
     datePosted: '"past-24h"',
-    sortBy: '"date_posted"',
   });
   return `https://www.linkedin.com/search/results/content/?${params.toString()}`;
 }

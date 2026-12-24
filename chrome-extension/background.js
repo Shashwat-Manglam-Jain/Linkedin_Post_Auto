@@ -40,37 +40,51 @@ async function bgPushToGitHub() {
     const fileData = await getResp.json();
     const sha = fileData.sha;
     const existingContent = JSON.parse(decodeURIComponent(escape(atob(fileData.content.replace(/\n/g, "")))));
-    const githubKeys = new Set(
-      existingContent.map((r) => `${(r.email || "").toLowerCase().trim()}|${r.role_key || "software_engineer"}`)
-    );
+    const githubIndex = new Map();
+    existingContent.forEach((r, i) => {
+      githubIndex.set(`${(r.email || "").toLowerCase().trim()}|${r.role_key || "software_engineer"}`, i);
+    });
 
     const localDB = await bgGetLocalDB();
-    const newRecords = [];
+    let changed = 0;
     for (const [key, entry] of Object.entries(localDB)) {
       if (entry.status !== "sent") continue;
       const pipeIdx = key.lastIndexOf("|");
       if (pipeIdx === -1) continue;
       const email = key.substring(0, pipeIdx);
-      if (githubKeys.has(key)) continue;
       const d = new Date(entry.date);
-      newRecords.push({
-        email,
-        company: "",
-        hr_name: "",
-        role_key: entry.role || "software_engineer",
-        job_title: "",
-        job_url: "",
-        sent_at: entry.date,
-        sent_date: d.toISOString().split("T")[0],
-        sent_day: d.toLocaleDateString("en-US", { weekday: "long" }),
-        status: "sent",
-        followup_sent_at: null,
-      });
+      const idx = githubIndex.get(key);
+      if (idx !== undefined) {
+        const existing = existingContent[idx];
+        if (existing.sent_at !== entry.date) {
+          existing.sent_at = entry.date;
+          existing.sent_date = d.toISOString().split("T")[0];
+          existing.sent_day = d.toLocaleDateString("en-US", { weekday: "long" });
+          existing.status = "sent";
+          existing.followup_sent_at = null;
+          changed++;
+        }
+      } else {
+        existingContent.push({
+          email,
+          company: "",
+          hr_name: "",
+          role_key: entry.role || "software_engineer",
+          job_title: "",
+          job_url: "",
+          sent_at: entry.date,
+          sent_date: d.toISOString().split("T")[0],
+          sent_day: d.toLocaleDateString("en-US", { weekday: "long" }),
+          status: "sent",
+          followup_sent_at: null,
+        });
+        changed++;
+      }
     }
 
-    if (newRecords.length === 0) return { pushed: 0, total: existingContent.length };
+    if (changed === 0) return { pushed: 0, total: existingContent.length };
 
-    const merged = [...existingContent, ...newRecords];
+    const merged = existingContent;
     const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(merged, null, 2))));
 
     const putResp = await fetch(
@@ -83,7 +97,7 @@ async function bgPushToGitHub() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          message: `Sync ${newRecords.length} emails from extension`,
+          message: `Sync ${changed} emails from extension`,
           content: encoded,
           sha,
         }),
@@ -91,7 +105,7 @@ async function bgPushToGitHub() {
     );
 
     if (!putResp.ok) return { pushed: 0, error: `Push failed: ${putResp.status}` };
-    return { pushed: newRecords.length, total: merged.length };
+    return { pushed: changed, total: merged.length };
   } catch (e) {
     return { pushed: 0, error: e.message };
   }

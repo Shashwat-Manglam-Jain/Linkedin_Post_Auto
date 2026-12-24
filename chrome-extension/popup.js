@@ -29,6 +29,80 @@ const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
 let collectedEmails = [];
 let emailStatuses = {};
 
+// ── Search Queries ──────────────────────────────────────────────────
+
+const GLOBAL_QUERIES = [
+  'hiring AI engineer remote "send resume" OR "email" OR "drop resume" OR "apply"',
+  'hiring data scientist remote "send resume" OR "email" OR "share resume" OR "looking for"',
+  'hiring data engineer remote "email" OR "send resume" OR "share CV" OR "ETL"',
+  'hiring python developer remote "email" OR "send resume" OR "drop CV" OR "looking for"',
+  'hiring django OR fastapi developer remote "email" OR "send resume" OR "backend"',
+  'hiring devops engineer remote "email" OR "send resume" OR "cloud" OR "AWS" OR "SRE"',
+  'hiring QA tester remote "email" OR "send resume" OR "selenium" OR "playwright" OR "automation"',
+  'hiring frontend developer remote "email" OR "send resume" OR "react" OR "angular" OR "vue"',
+  'hiring react native developer remote "email" OR "send resume" OR "mobile" OR "app"',
+  'hiring full stack developer remote "email" OR "send resume" OR "node" OR "MERN"',
+];
+
+const INDIA_QUERIES = [
+  'hiring AI engineer India "send resume" OR "email" OR "drop resume" OR "apply"',
+  'hiring data scientist India "send resume" OR "email" OR "share resume" OR "looking for"',
+  'hiring data engineer India "email" OR "send resume" OR "share CV" OR "ETL"',
+  'hiring python developer India "email" OR "send resume" OR "drop CV" OR "looking for"',
+  'hiring django OR fastapi developer India "email" OR "send resume" OR "backend"',
+  'hiring devops engineer India "email" OR "send resume" OR "cloud" OR "AWS" OR "SRE"',
+  'hiring QA tester India "email" OR "send resume" OR "selenium" OR "playwright"',
+  'hiring frontend developer India "email" OR "send resume" OR "react" OR "angular"',
+  'hiring react native developer India "email" OR "send resume" OR "mobile" OR "app"',
+  'hiring full stack developer India "email" OR "send resume" OR "node" OR "MERN"',
+];
+
+const queriesSection = document.getElementById("queriesSection");
+const queriesToggle = document.getElementById("queriesToggle");
+const queryListEl = document.getElementById("queryList");
+
+let activeQueryTab = "global";
+
+queriesToggle.addEventListener("click", () => {
+  queriesSection.classList.toggle("show");
+  renderQueries();
+});
+
+document.querySelectorAll(".q-tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".q-tab").forEach((t) => t.classList.remove("active"));
+    tab.classList.add("active");
+    activeQueryTab = tab.dataset.tab;
+    renderQueries();
+  });
+});
+
+function renderQueries() {
+  const queries = activeQueryTab === "global" ? GLOBAL_QUERIES : INDIA_QUERIES;
+  queryListEl.innerHTML = "";
+  queries.forEach((q, i) => {
+    const item = document.createElement("div");
+    item.className = "query-item";
+    item.innerHTML = `
+      <span class="q-num">${i + 1}</span>
+      <span class="q-text">${q}</span>
+      <button class="q-copy" data-idx="${i}">Copy</button>
+    `;
+    const copyBtn = item.querySelector(".q-copy");
+    copyBtn.addEventListener("click", () => {
+      navigator.clipboard.writeText(q).then(() => {
+        copyBtn.textContent = "Copied!";
+        copyBtn.classList.add("copied");
+        setTimeout(() => {
+          copyBtn.textContent = "Copy";
+          copyBtn.classList.remove("copied");
+        }, 1500);
+      });
+    });
+    queryListEl.appendChild(item);
+  });
+}
+
 // ── Local DB (chrome.storage.local) ─────────────────────────────────
 
 async function getLocalDB() {

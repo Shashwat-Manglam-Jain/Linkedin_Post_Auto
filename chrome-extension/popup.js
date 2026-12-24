@@ -660,6 +660,19 @@ sendBtn.addEventListener("click", async () => {
   progressFill.style.width = "100%";
   const skipped = collectedEmails.length - candidates.length + skipCount;
   sendProgress.textContent = `Done! Sent: ${sentCount} | Failed: ${failCount} | Skipped: ${skipped}`;
+
+  if (sentCount > 0) {
+    sendProgress.textContent += " | Syncing to GitHub...";
+    const pushResult = await pushToGitHub();
+    if (pushResult.error) {
+      sendProgress.textContent = `Done! Sent: ${sentCount} | Failed: ${failCount} | Skipped: ${skipped} | Sync failed`;
+    } else {
+      sendProgress.textContent = `Done! Sent: ${sentCount} | Failed: ${failCount} | Skipped: ${skipped} | ↑${pushResult.pushed} synced`;
+      const dbSize = pushResult.total || 0;
+      syncStatus.textContent = `DB: ${dbSize} emails`;
+    }
+  }
+
   progressHideTimer = setTimeout(() => {
     progressBar.classList.remove("show");
     progressFill.style.width = "0%";

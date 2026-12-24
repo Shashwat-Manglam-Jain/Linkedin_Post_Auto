@@ -3168,7 +3168,7 @@
   {
     "email": "duyentran@hr4u.com.vn",
     "company": "",
-    "hr_name": "Linh Y\u1ebfn",
+    "hr_name": "Linh Yến",
     "role_key": "ai_ml_engineer",
     "job_title": "AI/ML Engineer",
     "job_url": "https://www.linkedin.com/search/results/content/",
@@ -3669,6 +3669,32 @@
     "sent_at": "2026-12-22T22:14:17.481468+00:00",
     "sent_date": "2026-12-22",
     "sent_day": "Tuesday",
+    "status": "sent",
+    "followup_sent_at": null
+  },
+  {
+    "email": "sameer.bisht@techmatys.com",
+    "company": "",
+    "hr_name": "",
+    "role_key": "ai_ml_engineer",
+    "job_title": "",
+    "job_url": "",
+    "sent_at": "2026-12-24T08:21:28.288Z",
+    "sent_date": "2026-12-24",
+    "sent_day": "Thursday",
+    "status": "sent",
+    "followup_sent_at": null
+  },
+  {
+    "email": "sangeetha.s@achutha.com",
+    "company": "",
+    "hr_name": "",
+    "role_key": "ai_ml_engineer",
+    "job_title": "",
+    "job_url": "",
+    "sent_at": "2026-12-24T08:20:47.518Z",
+    "sent_date": "2026-12-24",
+    "sent_day": "Thursday",
     "status": "sent",
     "followup_sent_at": null
   }

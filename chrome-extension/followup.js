@@ -60,6 +60,16 @@ let followupRecords = [];
 let allRecords = [];
 let templateCounter = 0;
 
+async function loadFollowupCounter() {
+  const data = await chrome.storage.local.get("followupCounter");
+  templateCounter = data.followupCounter || 0;
+}
+async function saveFollowupCounter() {
+  await chrome.storage.local.set({ followupCounter: templateCounter });
+}
+
+loadFollowupCounter();
+
 document.getElementById("backBtn").addEventListener("click", () => window.close());
 
 loadBtn.addEventListener("click", loadEmails);
@@ -110,20 +120,25 @@ function renderEmails() {
     const sentDate = new Date(r.sent_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
     const daysAgo = Math.floor((Date.now() - new Date(r.sent_at).getTime()) / (24 * 60 * 60 * 1000));
 
+    const safeEmail = esc(r.email);
+    const safeCompany = esc(r.company || "Unknown");
+    const safeRole = esc(role);
+
     const item = document.createElement("div");
     item.className = "email-item";
     item.dataset.email = r.email;
     item.innerHTML = `
       <div class="e-main">
-        <span class="e-email">${r.email}</span>
-        <span class="e-company">${r.company || "Unknown"}</span>
+        <span class="e-email">${safeEmail}</span>
+        <span class="e-company">${safeCompany}</span>
       </div>
       <div class="e-meta">
-        <span class="role-tag">${role}</span>
-        <span class="date-tag">${sentDate} (${daysAgo}d ago)</span>
+        <span class="role-tag">${safeRole}</span>
+        <span class="date-tag">${esc(sentDate)} (${daysAgo}d ago)</span>
       </div>
-      <span class="e-status" data-email="${r.email}"></span>
+      <span class="e-status"></span>
     `;
+    item.querySelector(".e-status").dataset.email = r.email;
     emailListEl.appendChild(item);
   }
 }
@@ -201,6 +216,8 @@ sendFollowupBtn.addEventListener("click", async () => {
     }
   }
 
+  await saveFollowupCounter();
+
   statusEl.textContent = `Done! Sent: ${sentCount} | Failed: ${failCount}`;
   statusEl.className = "status";
 
@@ -208,7 +225,9 @@ sendFollowupBtn.addEventListener("click", async () => {
     statusEl.textContent += " | Pushing to GitHub...";
     try {
       for (const rec of allRecords) {
-        const matched = followupRecords.find((f) => f.email === rec.email && f.followup_sent_at);
+        const matched = followupRecords.find(
+          (f) => f.email === rec.email && f.role_key === rec.role_key && f.sent_at === rec.sent_at && f.followup_sent_at
+        );
         if (matched) rec.followup_sent_at = matched.followup_sent_at;
       }
       await pushGitHubDB(allRecords);

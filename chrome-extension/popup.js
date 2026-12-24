@@ -284,9 +284,15 @@ function updateEmailList() {
       const st = emailStatuses[e] || "new";
       const tagClass = st === "skip" ? "skip" : st === "invalid" ? "invalid" : st === "sent" ? "sent" : st === "fail" ? "fail" : "new";
       const tagText = st === "skip" ? "30d skip" : st === "invalid" ? "invalid" : st === "sent" ? "sent" : st === "fail" ? "failed" : "new";
-      return `<div class="email-item" data-email="${e}" title="Click to copy"><span>${e}</span><span class="tag ${tagClass}">${tagText}</span></div>`;
+      const safe = esc(e);
+      return `<div class="email-item" title="Click to copy"><span>${safe}</span><span class="tag ${tagClass}">${tagText}</span></div>`;
     })
     .join("");
+
+  collectedEmails.forEach((e, i) => {
+    const el = emailListEl.children[i];
+    if (el) el.dataset.email = e;
+  });
 
   emailListEl.querySelectorAll(".email-item").forEach((el) => {
     el.addEventListener("click", () => {
@@ -482,16 +488,31 @@ sendBtn.addEventListener("click", async () => {
   // Determine roles: round-robin if multiple detected, else single selected
   const roles = detectedRoles && detectedRoles.length > 0 ? detectedRoles : [roleSelect.value];
   let roleIdx = 0;
+  const multiRole = roles.length > 1;
 
-  // Check all emails against local DB first (check against first role)
+  // Pre-filter: skip emails sent for ALL matching roles within 30 days
   const candidates = [];
   for (const email of collectedEmails) {
-    const status = await checkEmail(email, roles[0]);
-    if (status === "skip") {
-      emailStatuses[email] = "skip";
+    if (multiRole) {
+      // With multiple roles, include if ANY role is sendable
+      let anySendable = false;
+      for (const r of roles) {
+        if ((await checkEmail(email, r)) === "new") { anySendable = true; break; }
+      }
+      if (anySendable) {
+        emailStatuses[email] = "new";
+        candidates.push(email);
+      } else {
+        emailStatuses[email] = "skip";
+      }
     } else {
-      emailStatuses[email] = "new";
-      candidates.push(email);
+      const status = await checkEmail(email, roles[0]);
+      if (status === "skip") {
+        emailStatuses[email] = "skip";
+      } else {
+        emailStatuses[email] = "new";
+        candidates.push(email);
+      }
     }
   }
   updateEmailList();

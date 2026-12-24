@@ -1,3 +1,9 @@
+function esc(str) {
+  const d = document.createElement("div");
+  d.textContent = str;
+  return d.innerHTML;
+}
+
 const API_URL = "https://mail-resume.vercel.app";
 const GITHUB_REPO = "Shashwat-Manglam-Jain/Linkedin_Post_Auto";
 const GITHUB_DB_PATH = "data/sent_emails.json";

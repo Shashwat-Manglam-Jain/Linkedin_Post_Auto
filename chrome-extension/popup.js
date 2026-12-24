@@ -23,6 +23,8 @@ const validateToggle = document.getElementById("validateToggle");
 
 const API_URL = "https://mail-resume.vercel.app";
 const GITHUB_DB_URL = "https://raw.githubusercontent.com/Shashwat-Manglam-Jain/Linkedin_Post_Auto/main/data/sent_emails.json";
+const GITHUB_REPO = "Shashwat-Manglam-Jain/Linkedin_Post_Auto";
+const GITHUB_DB_PATH = "data/sent_emails.json";
 const TEMPLATES = ["highlights", "professional", "key_highlights", "linkedin_inquiry", "direct"];
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
 
@@ -203,6 +205,108 @@ async function ensureGitHubSync() {
   const result = await syncGitHubDB();
   await chrome.storage.local.set({ lastGitSync: Date.now() });
   return result;
+}
+
+// ── GitHub Token & Push Sync ────────────────────────────────────────
+
+const ghTokenInput = document.getElementById("ghToken");
+const saveTokenBtn = document.getElementById("saveTokenBtn");
+
+chrome.storage.local.get("ghToken", (data) => {
+  if (data.ghToken) {
+    ghTokenInput.value = "••••••••••••";
+    ghTokenInput.classList.add("saved");
+    saveTokenBtn.textContent = "Saved";
+  }
+});
+
+saveTokenBtn.addEventListener("click", () => {
+  const token = ghTokenInput.value.trim();
+  if (!token || token === "••••••••••••") return;
+  chrome.storage.local.set({ ghToken: token }, () => {
+    ghTokenInput.value = "••••••••••••";
+    ghTokenInput.classList.add("saved");
+    saveTokenBtn.textContent = "Saved";
+    setTimeout(() => { saveTokenBtn.textContent = "Save"; }, 2000);
+  });
+});
+
+ghTokenInput.addEventListener("focus", () => {
+  if (ghTokenInput.value === "••••••••••••") {
+    ghTokenInput.value = "";
+    ghTokenInput.classList.remove("saved");
+  }
+});
+
+async function pushToGitHub() {
+  const tokenData = await chrome.storage.local.get("ghToken");
+  const token = tokenData.ghToken;
+  if (!token) return { pushed: 0, error: "No GitHub token — add your PAT to enable push" };
+
+  try {
+    const getResp = await fetch(
+      `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_DB_PATH}`,
+      { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.v3+json" } }
+    );
+    if (!getResp.ok) return { pushed: 0, error: `GitHub GET failed: ${getResp.status}` };
+
+    const fileData = await getResp.json();
+    const sha = fileData.sha;
+    const existingContent = JSON.parse(atob(fileData.content));
+    const githubEmails = new Set(existingContent.map((r) => (r.email || "").toLowerCase().trim()));
+
+    const localDB = await getLocalDB();
+    const newRecords = [];
+    for (const [email, entry] of Object.entries(localDB)) {
+      if (entry.status !== "sent") continue;
+      if (githubEmails.has(email.toLowerCase().trim())) continue;
+      const d = new Date(entry.date);
+      newRecords.push({
+        email: email.toLowerCase().trim(),
+        company: "",
+        hr_name: "",
+        role_key: entry.role || "software_engineer",
+        job_title: "",
+        job_url: "",
+        sent_at: entry.date,
+        sent_date: d.toISOString().split("T")[0],
+        sent_day: d.toLocaleDateString("en-US", { weekday: "long" }),
+        status: "sent",
+        followup_sent_at: null,
+      });
+    }
+
+    if (newRecords.length === 0) return { pushed: 0, total: existingContent.length };
+
+    const merged = [...existingContent, ...newRecords];
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(merged, null, 2))));
+
+    const putResp = await fetch(
+      `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_DB_PATH}`,
+      {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github.v3+json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message: `Sync ${newRecords.length} emails from extension`,
+          content: encoded,
+          sha: sha,
+        }),
+      }
+    );
+
+    if (!putResp.ok) {
+      const err = await putResp.text();
+      return { pushed: 0, error: `Push failed: ${putResp.status} ${err}` };
+    }
+
+    return { pushed: newRecords.length, total: merged.length };
+  } catch (e) {
+    return { pushed: 0, error: e.message };
+  }
 }
 
 // ── Rendering ───────────────────────────────────────────────────────
@@ -606,13 +710,26 @@ chrome.runtime.onMessage.addListener((msg) => {
 
 syncBtn.addEventListener("click", async () => {
   syncBtn.disabled = true;
-  syncStatus.textContent = "Syncing from GitHub...";
-  const result = await syncGitHubDB();
+
+  // Step 1: Pull from GitHub
+  syncStatus.textContent = "Pulling from GitHub...";
+  const pullResult = await syncGitHubDB();
   await chrome.storage.local.set({ lastGitSync: Date.now() });
-  if (result.error) {
-    syncStatus.textContent = `Sync failed: ${result.error}`;
+
+  if (pullResult.error) {
+    syncStatus.textContent = `Pull failed: ${pullResult.error}`;
+    syncBtn.disabled = false;
+    return;
+  }
+
+  // Step 2: Push local-only entries to GitHub
+  syncStatus.textContent = "Pushing to GitHub...";
+  const pushResult = await pushToGitHub();
+
+  if (pushResult.error) {
+    syncStatus.textContent = `DB: ${pullResult.total} | +${pullResult.synced} pulled | Push: ${pushResult.error}`;
   } else {
-    syncStatus.textContent = `DB: ${result.total} emails | +${result.synced} from GitHub`;
+    syncStatus.textContent = `DB: ${pushResult.total || pullResult.total} | ↓${pullResult.synced} ↑${pushResult.pushed}`;
   }
   syncBtn.disabled = false;
 });

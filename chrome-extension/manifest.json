@@ -3,6 +3,9 @@
   "name": "Email Scraper",
   "version": "3.1",
   "description": "Scroll any page, extract emails, and send with round-robin templates",
+  "background": {
+    "service_worker": "background.js"
+  },
   "permissions": ["activeTab", "scripting", "storage"],
   "host_permissions": ["https://*/*", "http://*/*"],
   "icons": {

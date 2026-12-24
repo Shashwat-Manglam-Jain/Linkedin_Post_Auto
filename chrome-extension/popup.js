@@ -472,7 +472,7 @@ copyBtn.addEventListener("click", () => {
   });
 });
 
-// ── Send All ────────────────────────────────────────────────────────
+// ── Send All (delegates to background service worker) ──────────────
 
 let progressHideTimer = null;
 
@@ -487,11 +487,9 @@ sendBtn.addEventListener("click", async () => {
   sendBtn.disabled = true;
   startBtn.disabled = true;
 
-  // Determine roles: round-robin if multiple detected, else single selected
   const roles = detectedRoles && detectedRoles.length > 0 ? detectedRoles : [roleSelect.value];
   let roleIdx = 0;
 
-  // Pre-filter: assign each email a sendable role upfront
   const candidates = [];
   for (const email of collectedEmails) {
     let assignedRole = null;
@@ -518,138 +516,23 @@ sendBtn.addEventListener("click", async () => {
     return;
   }
 
-  let counter = await getTemplateCounter();
-  let sentCount = 0;
-  let failCount = 0;
-  let skipCount = 0;
-
   progressBar.classList.add("show");
   progressFill.style.width = "0%";
+  sendProgress.textContent = "Starting background send...";
+  sendProgress.classList.add("show");
 
-  for (let i = 0; i < candidates.length; i++) {
-    const { email, role: roleKey } = candidates[i];
-    const pct = Math.round(((i + 1) / candidates.length) * 100);
-    progressFill.style.width = pct + "%";
-
-    // Re-check DB right before send (another tab may have sent it)
-    const freshCheck = await checkEmail(email, roleKey);
-    if (freshCheck === "skip") {
-      emailStatuses[email] = "skip";
-      skipCount++;
-      updateEmailList();
-      updateStats();
-      continue;
-    }
-
-    const shouldValidate = validateToggle.checked;
-
-    if (shouldValidate) {
-      sendProgress.textContent = `Verifying ${i + 1}/${candidates.length}: ${email}`;
-      sendProgress.classList.add("show");
-      try {
-        const vResp = await fetch(`${API_URL}/validate-email`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, skip_smtp: true }),
-        });
-        const vData = await vResp.json();
-        const score = vData.score ?? 0;
-        if (score < 50) {
-          emailStatuses[email] = "invalid";
-          skipCount++;
-          updateEmailList();
-          updateStats();
-          continue;
-        }
-      } catch {
-        // Verification API failed — send anyway
-      }
-    }
-
-    await saveToLocalDB(email, roleKey, "pending");
-
-    const template = TEMPLATES[counter % TEMPLATES.length];
-    counter++;
-
-    const roleName = ROLE_TITLES[roleKey] || roleKey;
-    sendProgress.textContent = `Sending ${i + 1}/${candidates.length}: ${email} (${roleName} / ${template})`;
-
-    try {
-      const form = new URLSearchParams();
-      form.append("to_email", email);
-      form.append("role_key", roleKey);
-      form.append("template_style", template);
-      form.append("experience_years", "1");
-      form.append("hr_name", "");
-      form.append("company_name", "");
-      form.append("skip_validation", shouldValidate ? "false" : "true");
-
-      const resp = await fetch(`${API_URL}/send-direct`, {
-        method: "POST",
-        body: form,
-      });
-
-      if (!resp.ok) {
-        const err = await resp.text();
-        console.error(`Send failed for ${email}:`, err);
-        emailStatuses[email] = "fail";
-        await saveToLocalDB(email, roleKey, "fail");
-        failCount++;
-      } else {
-        const result = await resp.json();
-        if (result.status === "sent") {
-          emailStatuses[email] = "sent";
-          await saveToLocalDB(email, roleKey, "sent");
-          sentCount++;
-        } else {
-          emailStatuses[email] = "fail";
-          await saveToLocalDB(email, roleKey, "fail");
-          failCount++;
-        }
-      }
-    } catch (e) {
-      console.error(`Send error for ${email}:`, e);
-      emailStatuses[email] = "fail";
-      await saveToLocalDB(email, roleKey, "fail");
-      failCount++;
-    }
-
-    updateEmailList();
-    updateStats();
-
-    if (i < candidates.length - 1) {
-      await delay(2000 + Math.random() * 3000);
-    }
-  }
-
-  await setTemplateCounter(counter);
-
-  progressFill.style.width = "100%";
-  const skipped = collectedEmails.length - candidates.length + skipCount;
-  sendProgress.textContent = `Done! Sent: ${sentCount} | Failed: ${failCount} | Skipped: ${skipped}`;
-
-  if (sentCount > 0) {
-    sendProgress.textContent += " | Syncing to GitHub...";
-    const pushResult = await pushToGitHub();
-    if (pushResult.error) {
-      sendProgress.textContent = `Done! Sent: ${sentCount} | Failed: ${failCount} | Skipped: ${skipped} | Sync failed`;
-    } else {
-      sendProgress.textContent = `Done! Sent: ${sentCount} | Failed: ${failCount} | Skipped: ${skipped} | ↑${pushResult.pushed} synced`;
-      const dbSize = pushResult.total || 0;
-      syncStatus.textContent = `DB: ${dbSize} emails`;
-    }
-  }
-
-  progressHideTimer = setTimeout(() => {
-    progressBar.classList.remove("show");
-    progressFill.style.width = "0%";
-    progressHideTimer = null;
-  }, 5000);
-  sendBtn.disabled = false;
-  startBtn.disabled = false;
+  const counter = await getTemplateCounter();
+  chrome.runtime.sendMessage({
+    type: "BG_START_SEND",
+    candidates,
+    settings: {
+      templateCounter: counter,
+      shouldValidate: validateToggle.checked,
+    },
+  });
 });
 
-// ── Scroll Done listener ────────────────────────────────────────────
+// ── Background progress + Scroll Done listener ─────────────────────
 
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg.type === "SCROLL_DONE") {
@@ -659,6 +542,35 @@ chrome.runtime.onMessage.addListener((msg) => {
     statusEl.textContent = "Done — reached bottom";
     statusEl.className = "status";
     renderEmails(msg.emails || []);
+  }
+
+  if (msg.type === "BG_PROGRESS") {
+    const pct = msg.total > 0 ? Math.round((msg.current / msg.total) * 100) : 0;
+    progressBar.classList.add("show");
+    progressFill.style.width = pct + "%";
+    sendProgress.textContent = msg.message || "";
+    sendProgress.classList.add("show");
+
+    if (msg.statuses) {
+      for (const [email, st] of Object.entries(msg.statuses)) {
+        emailStatuses[email] = st;
+      }
+      updateEmailList();
+      updateStats();
+    }
+
+    if (!msg.running) {
+      sendBtn.disabled = false;
+      startBtn.disabled = false;
+      getLocalDB().then((db) => {
+        syncStatus.textContent = `DB: ${Object.keys(db).length} emails`;
+      });
+      progressHideTimer = setTimeout(() => {
+        progressBar.classList.remove("show");
+        progressFill.style.width = "0%";
+        progressHideTimer = null;
+      }, 5000);
+    }
   }
 });
 
@@ -705,6 +617,26 @@ syncBtn.addEventListener("click", async () => {
   }
 
   await applyAutoRole();
+
+  // Check if background is currently sending
+  chrome.runtime.sendMessage({ type: "BG_GET_STATUS" }, (status) => {
+    if (chrome.runtime.lastError) return;
+    if (status && status.running) {
+      sendBtn.disabled = true;
+      startBtn.disabled = true;
+      progressBar.classList.add("show");
+      sendSection.classList.add("show");
+      const pct = status.total > 0 ? Math.round((status.current / status.total) * 100) : 0;
+      progressFill.style.width = pct + "%";
+      sendProgress.textContent = status.message || "Sending in background...";
+      sendProgress.classList.add("show");
+      if (status.statuses) {
+        for (const [email, st] of Object.entries(status.statuses)) {
+          emailStatuses[email] = st;
+        }
+      }
+    }
+  });
 
   const tab = await getActiveTab();
   if (!tab || !tab.url) return;

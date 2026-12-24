@@ -4,6 +4,10 @@ function esc(str) {
   return d.innerHTML;
 }
 
+function sanitize(str) {
+  return String(str || "").replace(/[\r\n]/g, "");
+}
+
 const API_URL = "https://mail-resume.vercel.app";
 const GITHUB_REPO = "Shashwat-Manglam-Jain/Linkedin_Post_Auto";
 const GITHUB_DB_PATH = "data/sent_emails.json";
@@ -61,9 +65,17 @@ function buildLinkedInURL(query) {
 }
 
 async function fetchGitHubDB() {
-  const resp = await fetch(GITHUB_DB_URL + "?t=" + Date.now());
+  const token = getGitHubToken();
+  const headers = { Accept: "application/vnd.github.v3+json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const resp = await fetch(
+    `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_DB_PATH}`,
+    { headers }
+  );
   if (!resp.ok) throw new Error(`GitHub fetch failed: ${resp.status}`);
-  const records = await resp.json();
+  const fileData = await resp.json();
+  const decoded = decodeURIComponent(escape(atob(fileData.content.replace(/\n/g, ""))));
+  const records = JSON.parse(decoded);
   if (!Array.isArray(records)) throw new Error("Invalid DB format");
   return records;
 }
@@ -72,30 +84,34 @@ async function pushGitHubDB(records) {
   const token = getGitHubToken();
   if (!token) throw new Error("No GitHub token in config.js");
 
-  const getResp = await fetch(
-    `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_DB_PATH}`,
-    { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.v3+json" } }
-  );
-  if (!getResp.ok) throw new Error(`GitHub GET failed: ${getResp.status}`);
-  const fileData = await getResp.json();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const getResp = await fetch(
+      `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_DB_PATH}`,
+      { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.v3+json" } }
+    );
+    if (!getResp.ok) throw new Error(`GitHub GET failed: ${getResp.status}`);
+    const fileData = await getResp.json();
 
-  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(records, null, 2))));
-  const putResp = await fetch(
-    `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_DB_PATH}`,
-    {
-      method: "PUT",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/vnd.github.v3+json",
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        message: `Update sent_emails.json from extension`,
-        content: encoded,
-        sha: fileData.sha,
-      }),
-    }
-  );
-  if (!putResp.ok) throw new Error(`Push failed: ${putResp.status}`);
-  return await putResp.json();
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(records, null, 2))));
+    const putResp = await fetch(
+      `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_DB_PATH}`,
+      {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github.v3+json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          message: `Update sent_emails.json from extension`,
+          content: encoded,
+          sha: fileData.sha,
+        }),
+      }
+    );
+
+    if (putResp.ok) return await putResp.json();
+    if (putResp.status === 409 && attempt < 2) continue;
+    throw new Error(`Push failed: ${putResp.status}`);
+  }
 }

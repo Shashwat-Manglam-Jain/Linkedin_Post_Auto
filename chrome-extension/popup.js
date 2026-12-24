@@ -81,19 +81,18 @@ async function getLocalDB() {
 
 async function saveToLocalDB(email, roleKey, status = "sent") {
   const db = await getLocalDB();
-  db[email] = { role: roleKey, date: new Date().toISOString(), status };
+  db[email.toLowerCase().trim() + "|" + roleKey] = { role: roleKey, date: new Date().toISOString(), status };
   await chrome.storage.local.set({ sentEmails: db });
 }
 
 async function checkEmail(email, roleKey) {
   const db = await getLocalDB();
-  const entry = db[email];
+  const entry = db[email.toLowerCase().trim() + "|" + roleKey];
   if (!entry) return "new";
   if (entry.status === "fail" || entry.status === "pending") return "new";
   const age = Date.now() - new Date(entry.date).getTime();
   if (age >= THIRTY_DAYS) return "new";
-  if (entry.role === roleKey) return "skip";
-  return "new";
+  return "skip";
 }
 
 async function getTemplateCounter() {
@@ -127,28 +126,25 @@ validateToggle.addEventListener("change", () => {
 
 async function syncGitHubDB() {
   try {
-    const resp = await fetch(GITHUB_DB_URL + "?t=" + Date.now());
-    if (!resp.ok) return { synced: 0, error: "fetch failed" };
-    const records = await resp.json();
-    if (!Array.isArray(records)) return { synced: 0, error: "invalid format" };
-
+    const records = await fetchGitHubDB();
     const db = await getLocalDB();
     let added = 0;
     for (const r of records) {
       if (!r.email) continue;
       const email = r.email.toLowerCase().trim();
-      const existing = db[email];
+      const role = r.role_key || "software_engineer";
+      const key = email + "|" + role;
+      const existing = db[key];
       const newDate = r.sent_at || new Date().toISOString();
-      const newRole = r.role_key || "software_engineer";
 
       if (!existing) {
-        db[email] = { role: newRole, date: newDate, status: "sent" };
+        db[key] = { role, date: newDate, status: "sent" };
         added++;
       } else {
         const existingTime = new Date(existing.date).getTime();
         const newTime = new Date(newDate).getTime();
         if (newTime > existingTime) {
-          db[email] = { role: newRole, date: newDate, status: "sent" };
+          db[key] = { role, date: newDate, status: "sent" };
           added++;
         }
       }
@@ -183,17 +179,22 @@ async function pushToGitHub() {
 
     const fileData = await getResp.json();
     const sha = fileData.sha;
-    const existingContent = JSON.parse(atob(fileData.content));
-    const githubEmails = new Set(existingContent.map((r) => (r.email || "").toLowerCase().trim()));
+    const existingContent = JSON.parse(atob(fileData.content.replace(/\n/g, "")));
+    const githubKeys = new Set(
+      existingContent.map((r) => `${(r.email || "").toLowerCase().trim()}|${r.role_key || "software_engineer"}`)
+    );
 
     const localDB = await getLocalDB();
     const newRecords = [];
-    for (const [email, entry] of Object.entries(localDB)) {
+    for (const [key, entry] of Object.entries(localDB)) {
       if (entry.status !== "sent") continue;
-      if (githubEmails.has(email.toLowerCase().trim())) continue;
+      const pipeIdx = key.lastIndexOf("|");
+      if (pipeIdx === -1) continue;
+      const email = key.substring(0, pipeIdx);
+      if (githubKeys.has(key)) continue;
       const d = new Date(entry.date);
       newRecords.push({
-        email: email.toLowerCase().trim(),
+        email,
         company: "",
         hr_name: "",
         role_key: entry.role || "software_engineer",
@@ -256,16 +257,17 @@ async function renderEmails(emails) {
 
   const db = await getLocalDB();
   const THIRTY = 30 * 24 * 60 * 60 * 1000;
-  const selectedRole = roleSelect.value;
+  const rolesToCheck = detectedRoles && detectedRoles.length > 0 ? detectedRoles : [roleSelect.value];
   for (const email of emails) {
-    const entry = db[email];
-    if (entry) {
-      if (entry.status === "fail" || entry.status === "pending") continue;
+    const normalEmail = email.toLowerCase().trim();
+    let allSent = true;
+    for (const role of rolesToCheck) {
+      const entry = db[normalEmail + "|" + role];
+      if (!entry || entry.status === "fail" || entry.status === "pending") { allSent = false; break; }
       const age = Date.now() - new Date(entry.date).getTime();
-      if (age < THIRTY && entry.role === selectedRole) {
-        emailStatuses[email] = "skip";
-      }
+      if (age >= THIRTY) { allSent = false; break; }
     }
+    if (allSent) emailStatuses[email] = "skip";
   }
 
   emptyEl.style.display = "none";

@@ -63,7 +63,7 @@ let templateCounter = 0;
 const _counterReady = (async () => {
   const data = await chrome.storage.local.get("followupCounter");
   templateCounter = data.followupCounter || 0;
-})();
+})().catch(() => {});
 
 async function saveFollowupCounter() {
   await chrome.storage.local.set({ followupCounter: templateCounter });
@@ -86,12 +86,9 @@ async function loadEmails() {
     followupRecords = allRecords.filter((r) => {
       if (r.status !== "sent") return false;
       if (r.followup_sent_at) return false;
-      try {
-        const sentTime = new Date(r.sent_at).getTime();
-        return sentTime >= cutoff;
-      } catch {
-        return false;
-      }
+      const sentTime = new Date(r.sent_at).getTime();
+      if (isNaN(sentTime)) return false;
+      return sentTime >= cutoff;
     });
 
     renderEmails();
@@ -143,8 +140,8 @@ function renderEmails() {
 
 function formatTemplate(tpl, record) {
   const role = ROLE_TITLES[record.role_key] || record.role_key || "Software Engineer";
-  const hrName = record.hr_name || "Team";
-  const atCompany = record.company ? ` at ${record.company}` : "";
+  const hrName = sanitize(record.hr_name || "Team");
+  const atCompany = record.company ? ` at ${sanitize(record.company)}` : "";
   return {
     subject: tpl.subject.replace(/\{role\}/g, role).replace(/\{hr_name\}/g, hrName).replace(/\{at_company\}/g, atCompany),
     body: tpl.body.replace(/\{role\}/g, role).replace(/\{hr_name\}/g, hrName).replace(/\{at_company\}/g, atCompany),
@@ -222,14 +219,20 @@ sendFollowupBtn.addEventListener("click", async () => {
 
   if (sentCount > 0) {
     statusEl.textContent += " | Pushing to GitHub...";
+    const sentFollowups = followupRecords
+      .filter((f) => f.followup_sent_at)
+      .map((f) => ({ email: f.email, role_key: f.role_key, sent_at: f.sent_at, followup_sent_at: f.followup_sent_at }));
+    try { await chrome.storage.local.set({ pendingFollowups: sentFollowups }); } catch (_) {}
     try {
-      for (const rec of allRecords) {
-        const matched = followupRecords.find(
-          (f) => f.email === rec.email && f.role_key === rec.role_key && f.sent_at === rec.sent_at && f.followup_sent_at
+      const freshRecords = await fetchGitHubDB();
+      for (const rec of freshRecords) {
+        const matched = sentFollowups.find(
+          (f) => f.email === rec.email && f.role_key === rec.role_key && f.sent_at === rec.sent_at
         );
         if (matched) rec.followup_sent_at = matched.followup_sent_at;
       }
-      await pushGitHubDB(allRecords);
+      await pushGitHubDB(freshRecords);
+      try { await chrome.storage.local.remove("pendingFollowups"); } catch (_) {}
       statusEl.textContent = `Done! Sent: ${sentCount} | Failed: ${failCount} | Synced to GitHub`;
     } catch (e) {
       statusEl.textContent = `Done! Sent: ${sentCount} | Failed: ${failCount} | Sync failed: ${e.message}`;

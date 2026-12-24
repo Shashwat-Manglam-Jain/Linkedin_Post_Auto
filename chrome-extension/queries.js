@@ -88,14 +88,14 @@ function renderQueries() {
   queries.forEach((q, i) => {
     const roles = getRolesForQuery(q);
     const region = getRegionLabel(q, activeTab);
-    const roleTags = roles.map((r) => `<span class="role-tag">${ROLE_TITLES[r] || r}</span>`).join("");
+    const roleTags = roles.map((r) => `<span class="role-tag">${esc(ROLE_TITLES[r] || r)}</span>`).join("");
 
     const item = document.createElement("div");
     item.className = "query-item";
     item.innerHTML = `
       <span class="q-num">${i + 1}</span>
       <div class="q-body">
-        <div class="q-text">${q}</div>
+        <div class="q-text">${esc(q)}</div>
         <div class="q-meta">
           <span class="region-tag ${region.toLowerCase()}">${region}</span>
           ${roleTags}

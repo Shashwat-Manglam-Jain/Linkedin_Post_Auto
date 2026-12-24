@@ -488,31 +488,21 @@ sendBtn.addEventListener("click", async () => {
   // Determine roles: round-robin if multiple detected, else single selected
   const roles = detectedRoles && detectedRoles.length > 0 ? detectedRoles : [roleSelect.value];
   let roleIdx = 0;
-  const multiRole = roles.length > 1;
 
-  // Pre-filter: skip emails sent for ALL matching roles within 30 days
+  // Pre-filter: assign each email a sendable role upfront
   const candidates = [];
   for (const email of collectedEmails) {
-    if (multiRole) {
-      // With multiple roles, include if ANY role is sendable
-      let anySendable = false;
-      for (const r of roles) {
-        if ((await checkEmail(email, r)) === "new") { anySendable = true; break; }
-      }
-      if (anySendable) {
-        emailStatuses[email] = "new";
-        candidates.push(email);
-      } else {
-        emailStatuses[email] = "skip";
-      }
+    let assignedRole = null;
+    for (let j = 0; j < roles.length; j++) {
+      const r = roles[(roleIdx + j) % roles.length];
+      if ((await checkEmail(email, r)) === "new") { assignedRole = r; break; }
+    }
+    if (assignedRole) {
+      roleIdx++;
+      emailStatuses[email] = "new";
+      candidates.push({ email, role: assignedRole });
     } else {
-      const status = await checkEmail(email, roles[0]);
-      if (status === "skip") {
-        emailStatuses[email] = "skip";
-      } else {
-        emailStatuses[email] = "new";
-        candidates.push(email);
-      }
+      emailStatuses[email] = "skip";
     }
   }
   updateEmailList();
@@ -535,14 +525,11 @@ sendBtn.addEventListener("click", async () => {
   progressFill.style.width = "0%";
 
   for (let i = 0; i < candidates.length; i++) {
-    const email = candidates[i];
+    const { email, role: roleKey } = candidates[i];
     const pct = Math.round(((i + 1) / candidates.length) * 100);
     progressFill.style.width = pct + "%";
 
-    // Pick role via round-robin
-    const roleKey = roles[roleIdx % roles.length];
-    roleIdx++;
-
+    // Re-check DB right before send (another tab may have sent it)
     const freshCheck = await checkEmail(email, roleKey);
     if (freshCheck === "skip") {
       emailStatuses[email] = "skip";

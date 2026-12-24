@@ -60,15 +60,14 @@ let followupRecords = [];
 let allRecords = [];
 let templateCounter = 0;
 
-async function loadFollowupCounter() {
+const _counterReady = (async () => {
   const data = await chrome.storage.local.get("followupCounter");
   templateCounter = data.followupCounter || 0;
-}
+})();
+
 async function saveFollowupCounter() {
   await chrome.storage.local.set({ followupCounter: templateCounter });
 }
-
-loadFollowupCounter();
 
 document.getElementById("backBtn").addEventListener("click", () => window.close());
 
@@ -115,7 +114,7 @@ function renderEmails() {
     return;
   }
 
-  for (const r of followupRecords) {
+  followupRecords.forEach((r, idx) => {
     const role = ROLE_TITLES[r.role_key] || r.role_key || "Software Engineer";
     const sentDate = new Date(r.sent_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
     const daysAgo = Math.floor((Date.now() - new Date(r.sent_at).getTime()) / (24 * 60 * 60 * 1000));
@@ -136,11 +135,10 @@ function renderEmails() {
         <span class="role-tag">${safeRole}</span>
         <span class="date-tag">${esc(sentDate)} (${daysAgo}d ago)</span>
       </div>
-      <span class="e-status"></span>
+      <span class="e-status" data-idx="${idx}"></span>
     `;
-    item.querySelector(".e-status").dataset.email = r.email;
     emailListEl.appendChild(item);
-  }
+  });
 }
 
 function formatTemplate(tpl, record) {
@@ -156,6 +154,7 @@ function formatTemplate(tpl, record) {
 sendFollowupBtn.addEventListener("click", async () => {
   if (followupRecords.length === 0) return;
 
+  await _counterReady;
   sendFollowupBtn.disabled = true;
   loadBtn.disabled = true;
   progressBar.classList.add("show");
@@ -176,7 +175,7 @@ sendFollowupBtn.addEventListener("click", async () => {
     statusEl.textContent = `Sending follow-up ${i + 1}/${followupRecords.length}: ${record.email}`;
     statusEl.className = "status active";
 
-    const statusSpan = document.querySelector(`.e-status[data-email="${CSS.escape(record.email)}"]`);
+    const statusSpan = document.querySelector(`.e-status[data-idx="${i}"]`);
 
     try {
       const form = new URLSearchParams();
@@ -216,7 +215,7 @@ sendFollowupBtn.addEventListener("click", async () => {
     }
   }
 
-  await saveFollowupCounter();
+  try { await saveFollowupCounter(); } catch (_) {}
 
   statusEl.textContent = `Done! Sent: ${sentCount} | Failed: ${failCount}`;
   statusEl.className = "status";

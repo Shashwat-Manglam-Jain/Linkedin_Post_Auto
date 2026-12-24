@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      width: 520px;
+      max-height: 580px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 13px;
+      color: #1d2226;
+      background: #f3f2ef;
+    }
+    .header {
+      background: linear-gradient(135deg, #0a66c2, #004182);
+      color: white;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .header img { width: 22px; height: 22px; border-radius: 4px; }
+    .header-text { font-size: 15px; font-weight: 600; }
+    .header-sub { font-size: 11px; opacity: 0.8; }
+    .back-btn {
+      background: rgba(255,255,255,0.15);
+      border: none;
+      color: white;
+      padding: 6px 12px;
+      border-radius: 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .back-btn:hover { background: rgba(255,255,255,0.25); }
+    .toolbar {
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tabs { display: flex; gap: 4px; }
+    .tab-btn {
+      padding: 6px 14px;
+      border-radius: 16px;
+      border: 1px solid #ccc;
+      background: white;
+      color: #555;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: #0a66c2; color: white; border-color: #0a66c2; }
+    .tab-btn:hover:not(.active) { background: #f0f7ff; }
+    #queryCount { font-size: 12px; color: #666; }
+    #openAllBtn {
+      padding: 6px 12px;
+      border-radius: 14px;
+      border: 1px solid #e65100;
+      background: white;
+      color: #e65100;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #openAllBtn:hover { background: #fff3e0; }
+    .query-list {
+      max-height: 460px;
+      overflow-y: auto;
+      padding: 0 18px 14px;
+    }
+    .query-list::-webkit-scrollbar { width: 4px; }
+    .query-list::-webkit-scrollbar-thumb { background: #ccc; border-radius: 2px; }
+    .query-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 10px;
+      background: white;
+      border: 1px solid #e8e8e8;
+      border-radius: 8px;
+      margin-bottom: 4px;
+    }
+    .query-item:hover { border-color: #0a66c2; }
+    .q-num {
+      flex: none;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: #e3f2fd;
+      color: #0a66c2;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 2px;
+    }
+    .q-body { flex: 1; min-width: 0; }
+    .q-text {
+      font-size: 12px;
+      color: #333;
+      line-height: 1.3;
+      word-break: break-word;
+      margin-bottom: 4px;
+    }
+    .q-meta { display: flex; flex-wrap: wrap; gap: 3px; }
+    .role-tag {
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 8px;
+      background: #f3e5f5;
+      color: #7b1fa2;
+      font-weight: 600;
+    }
+    .region-tag {
+      font-size: 9px;
+      padding: 2px 6px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    .region-tag.global { background: #e3f2fd; color: #1565c0; }
+    .region-tag.indore { background: #e8f5e9; color: #2e7d32; }
+    .region-tag.bhopal { background: #fff3e0; color: #e65100; }
+    .region-tag.india { background: #fce4ec; color: #c62828; }
+    .q-open {
+      flex: none;
+      padding: 5px 10px;
+      border-radius: 12px;
+      border: 1px solid #0a66c2;
+      background: white;
+      color: #0a66c2;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 2px;
+    }
+    .q-open:hover { background: #e3f2fd; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-left">
+      <img src="icon48.png" alt="">
+      <div>
+        <div class="header-text">Search Queries</div>
+        <div class="header-sub">LinkedIn post searches with auto role mapping</div>
+      </div>
+    </div>
+    <button class="back-btn" id="backBtn">Back</button>
+  </div>
+  <div class="toolbar">
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="global">Global</button>
+      <button class="tab-btn" data-tab="india">India</button>
+    </div>
+    <span id="queryCount">30 queries</span>
+    <button id="openAllBtn">Open All</button>
+  </div>
+  <div id="queryList" class="query-list"></div>
+  <script src="config.js"></script>
+  <script src="shared.js"></script>
+  <script src="queries.js"></script>
+</body>
+</html>

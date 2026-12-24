@@ -5,6 +5,7 @@ const copyBtn = document.getElementById("copyBtn");
 const sendBtn = document.getElementById("sendBtn");
 const syncBtn = document.getElementById("syncBtn");
 const roleSelect = document.getElementById("roleSelect");
+const roleInfo = document.getElementById("roleInfo");
 const statusEl = document.getElementById("status");
 const countEl = document.getElementById("count");
 const emailListEl = document.getElementById("emailList");
@@ -21,88 +22,54 @@ const progressBar = document.getElementById("progressBar");
 const progressFill = document.getElementById("progressFill");
 const validateToggle = document.getElementById("validateToggle");
 
-const API_URL = "https://mail-resume.vercel.app";
-const GITHUB_DB_URL = "https://raw.githubusercontent.com/Shashwat-Manglam-Jain/Linkedin_Post_Auto/main/data/sent_emails.json";
-const GITHUB_REPO = "Shashwat-Manglam-Jain/Linkedin_Post_Auto";
-const GITHUB_DB_PATH = "data/sent_emails.json";
 const TEMPLATES = ["highlights", "professional", "key_highlights", "linkedin_inquiry", "direct"];
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
 
 let collectedEmails = [];
 let emailStatuses = {};
+let detectedRoles = null;
 
-// ── Search Queries ──────────────────────────────────────────────────
+// ── Navigation ─────────────────────────────────────────────────────
 
-const GLOBAL_QUERIES = [
-  'hiring AI engineer remote "send resume" OR "email" OR "drop resume" OR "apply"',
-  'hiring data scientist remote "send resume" OR "email" OR "share resume" OR "looking for"',
-  'hiring data engineer remote "email" OR "send resume" OR "share CV" OR "ETL"',
-  'hiring python developer remote "email" OR "send resume" OR "drop CV" OR "looking for"',
-  'hiring django OR fastapi developer remote "email" OR "send resume" OR "backend"',
-  'hiring devops engineer remote "email" OR "send resume" OR "cloud" OR "AWS" OR "SRE"',
-  'hiring QA tester remote "email" OR "send resume" OR "selenium" OR "playwright" OR "automation"',
-  'hiring frontend developer remote "email" OR "send resume" OR "react" OR "angular" OR "vue"',
-  'hiring react native developer remote "email" OR "send resume" OR "mobile" OR "app"',
-  'hiring full stack developer remote "email" OR "send resume" OR "node" OR "MERN"',
-];
-
-const INDIA_QUERIES = [
-  'hiring AI engineer India "send resume" OR "email" OR "drop resume" OR "apply"',
-  'hiring data scientist India "send resume" OR "email" OR "share resume" OR "looking for"',
-  'hiring data engineer India "email" OR "send resume" OR "share CV" OR "ETL"',
-  'hiring python developer India "email" OR "send resume" OR "drop CV" OR "looking for"',
-  'hiring django OR fastapi developer India "email" OR "send resume" OR "backend"',
-  'hiring devops engineer India "email" OR "send resume" OR "cloud" OR "AWS" OR "SRE"',
-  'hiring QA tester India "email" OR "send resume" OR "selenium" OR "playwright"',
-  'hiring frontend developer India "email" OR "send resume" OR "react" OR "angular"',
-  'hiring react native developer India "email" OR "send resume" OR "mobile" OR "app"',
-  'hiring full stack developer India "email" OR "send resume" OR "node" OR "MERN"',
-];
-
-const queriesSection = document.getElementById("queriesSection");
-const queriesToggle = document.getElementById("queriesToggle");
-const queryListEl = document.getElementById("queryList");
-
-let activeQueryTab = "global";
-
-queriesToggle.addEventListener("click", () => {
-  queriesSection.classList.toggle("show");
-  renderQueries();
+document.getElementById("navQueries").addEventListener("click", () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL("queries.html") });
 });
 
-document.querySelectorAll(".q-tab").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".q-tab").forEach((t) => t.classList.remove("active"));
-    tab.classList.add("active");
-    activeQueryTab = tab.dataset.tab;
-    renderQueries();
-  });
+document.getElementById("navFollowup").addEventListener("click", () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL("followup.html") });
 });
 
-function renderQueries() {
-  const queries = activeQueryTab === "global" ? GLOBAL_QUERIES : INDIA_QUERIES;
-  queryListEl.innerHTML = "";
-  queries.forEach((q, i) => {
-    const item = document.createElement("div");
-    item.className = "query-item";
-    item.innerHTML = `
-      <span class="q-num">${i + 1}</span>
-      <span class="q-text">${q}</span>
-      <button class="q-copy" data-idx="${i}">Copy</button>
-    `;
-    const copyBtn = item.querySelector(".q-copy");
-    copyBtn.addEventListener("click", () => {
-      navigator.clipboard.writeText(q).then(() => {
-        copyBtn.textContent = "Copied!";
-        copyBtn.classList.add("copied");
-        setTimeout(() => {
-          copyBtn.textContent = "Copy";
-          copyBtn.classList.remove("copied");
-        }, 1500);
-      });
-    });
-    queryListEl.appendChild(item);
-  });
+// ── Auto-detect roles from tab URL ─────────────────────────────────
+
+async function detectRolesFromTab() {
+  const tab = await getActiveTab();
+  if (!tab || !tab.url) return null;
+  try {
+    const url = new URL(tab.url);
+    if (!url.hostname.includes("linkedin.com")) return null;
+    const keywords = url.searchParams.get("keywords");
+    if (!keywords) return null;
+    const roles = getRolesForQuery(keywords);
+    return roles.length > 0 ? roles : null;
+  } catch {
+    return null;
+  }
+}
+
+async function applyAutoRole() {
+  const roles = await detectRolesFromTab();
+  if (roles && roles.length > 0) {
+    detectedRoles = roles;
+    roleSelect.value = roles[0];
+    if (roles.length > 1) {
+      const names = roles.map((r) => ROLE_TITLES[r] || r).join(" → ");
+      roleInfo.textContent = `Auto: round-robin ${names}`;
+      roleInfo.classList.add("show");
+    } else {
+      roleInfo.textContent = `Auto: ${ROLE_TITLES[roles[0]] || roles[0]}`;
+      roleInfo.classList.add("show");
+    }
+  }
 }
 
 // ── Local DB (chrome.storage.local) ─────────────────────────────────
@@ -115,14 +82,6 @@ async function getLocalDB() {
 async function saveToLocalDB(email, roleKey, status = "sent") {
   const db = await getLocalDB();
   db[email] = { role: roleKey, date: new Date().toISOString(), status };
-  await chrome.storage.local.set({ sentEmails: db });
-}
-
-async function saveBatchToLocalDB(entries) {
-  const db = await getLocalDB();
-  for (const e of entries) {
-    db[e.email] = { role: e.role, date: e.date, status: e.status || "sent" };
-  }
   await chrome.storage.local.set({ sentEmails: db });
 }
 
@@ -148,6 +107,8 @@ async function setTemplateCounter(val) {
 
 // Re-render email list when role changes (skip/new depends on role)
 roleSelect.addEventListener("change", () => {
+  detectedRoles = null;
+  roleInfo.classList.remove("show");
   if (collectedEmails.length > 0) {
     emailStatuses = {};
     renderEmails(collectedEmails);
@@ -161,6 +122,8 @@ chrome.storage.local.get("validateEmails", (data) => {
 validateToggle.addEventListener("change", () => {
   chrome.storage.local.set({ validateEmails: validateToggle.checked });
 });
+
+// ── GitHub Sync ─────────────────────────────────────────────────────
 
 async function syncGitHubDB() {
   try {
@@ -207,17 +170,9 @@ async function ensureGitHubSync() {
   return result;
 }
 
-// ── GitHub Push Sync ────────────────────────────────────────────────
-
-function getGitHubToken() {
-  return (typeof CONFIG !== "undefined" && CONFIG.GITHUB_TOKEN && CONFIG.GITHUB_TOKEN !== "YOUR_GITHUB_PAT_HERE")
-    ? CONFIG.GITHUB_TOKEN
-    : null;
-}
-
 async function pushToGitHub() {
   const token = getGitHubToken();
-  if (!token) return { pushed: 0, error: "No token — set GITHUB_TOKEN in config.js" };
+  if (!token) return { pushed: 0, error: "No token in config.js" };
 
   try {
     const getResp = await fetch(
@@ -299,7 +254,6 @@ async function renderEmails(emails) {
     return;
   }
 
-  // Check all emails against local DB and mark already-sent ones
   const db = await getLocalDB();
   const THIRTY = 30 * 24 * 60 * 60 * 1000;
   const selectedRole = roleSelect.value;
@@ -522,14 +476,17 @@ sendBtn.addEventListener("click", async () => {
     progressHideTimer = null;
   }
 
-  const roleKey = roleSelect.value;
   sendBtn.disabled = true;
   startBtn.disabled = true;
 
-  // Check all emails against local DB first (show skip status)
+  // Determine roles: round-robin if multiple detected, else single selected
+  const roles = detectedRoles && detectedRoles.length > 0 ? detectedRoles : [roleSelect.value];
+  let roleIdx = 0;
+
+  // Check all emails against local DB first (check against first role)
   const candidates = [];
   for (const email of collectedEmails) {
-    const status = await checkEmail(email, roleKey);
+    const status = await checkEmail(email, roles[0]);
     if (status === "skip") {
       emailStatuses[email] = "skip";
     } else {
@@ -548,8 +505,6 @@ sendBtn.addEventListener("click", async () => {
     return;
   }
 
-  // Send with round-robin templates — save each to DB RIGHT BEFORE sending
-  // so parallel tabs see it immediately
   let counter = await getTemplateCounter();
   let sentCount = 0;
   let failCount = 0;
@@ -563,7 +518,10 @@ sendBtn.addEventListener("click", async () => {
     const pct = Math.round(((i + 1) / candidates.length) * 100);
     progressFill.style.width = pct + "%";
 
-    // Re-check DB right before send (another tab may have saved it)
+    // Pick role via round-robin
+    const roleKey = roles[roleIdx % roles.length];
+    roleIdx++;
+
     const freshCheck = await checkEmail(email, roleKey);
     if (freshCheck === "skip") {
       emailStatuses[email] = "skip";
@@ -575,7 +533,6 @@ sendBtn.addEventListener("click", async () => {
 
     const shouldValidate = validateToggle.checked;
 
-    // Verify email if validation is enabled
     if (shouldValidate) {
       sendProgress.textContent = `Verifying ${i + 1}/${candidates.length}: ${email}`;
       sendProgress.classList.add("show");
@@ -599,13 +556,13 @@ sendBtn.addEventListener("click", async () => {
       }
     }
 
-    // Save as "pending" before sending (parallel-tab safety)
     await saveToLocalDB(email, roleKey, "pending");
 
     const template = TEMPLATES[counter % TEMPLATES.length];
     counter++;
 
-    sendProgress.textContent = `Sending ${i + 1}/${candidates.length}: ${email} (${template})`;
+    const roleName = ROLE_TITLES[roleKey] || roleKey;
+    sendProgress.textContent = `Sending ${i + 1}/${candidates.length}: ${email} (${roleName} / ${template})`;
 
     try {
       const form = new URLSearchParams();
@@ -700,7 +657,6 @@ chrome.runtime.onMessage.addListener((msg) => {
 syncBtn.addEventListener("click", async () => {
   syncBtn.disabled = true;
 
-  // Step 1: Pull from GitHub
   syncStatus.textContent = "Pulling from GitHub...";
   const pullResult = await syncGitHubDB();
   await chrome.storage.local.set({ lastGitSync: Date.now() });
@@ -711,7 +667,6 @@ syncBtn.addEventListener("click", async () => {
     return;
   }
 
-  // Step 2: Push local-only entries to GitHub
   syncStatus.textContent = "Pushing to GitHub...";
   const pushResult = await pushToGitHub();
 
@@ -723,15 +678,13 @@ syncBtn.addEventListener("click", async () => {
   syncBtn.disabled = false;
 });
 
-// ── Init: auto-sync + load existing emails ──────────────────────────
+// ── Init ────────────────────────────────────────────────────────────
 
 (async () => {
-  // Show current DB size
   const db = await getLocalDB();
   const dbSize = Object.keys(db).length;
   syncStatus.textContent = `DB: ${dbSize} emails`;
 
-  // Auto-sync from GitHub every 12 hours
   const syncResult = await ensureGitHubSync();
   if (syncResult) {
     if (syncResult.error) {
@@ -741,7 +694,8 @@ syncBtn.addEventListener("click", async () => {
     }
   }
 
-  // Load emails from active tab
+  await applyAutoRole();
+
   const tab = await getActiveTab();
   if (!tab || !tab.url) return;
   if (tab.url.startsWith("chrome://") || tab.url.startsWith("about:")) return;

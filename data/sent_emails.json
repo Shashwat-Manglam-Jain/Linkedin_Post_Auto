@@ -5104,5 +5104,57 @@
     "sent_day": "Friday",
     "status": "sent",
     "followup_sent_at": null
+  },
+  {
+    "email": "harsha.khose@pentangletech.com",
+    "company": "",
+    "hr_name": "",
+    "role_key": "ai_ml_engineer",
+    "job_title": "",
+    "job_url": "",
+    "sent_at": "2026-12-25T04:55:57.240Z",
+    "sent_date": "2026-12-25",
+    "sent_day": "Friday",
+    "status": "sent",
+    "followup_sent_at": null
+  },
+  {
+    "email": "msthakur@megansoft.com",
+    "company": "",
+    "hr_name": "",
+    "role_key": "ai_ml_engineer",
+    "job_title": "",
+    "job_url": "",
+    "sent_at": "2026-12-25T04:55:42.805Z",
+    "sent_date": "2026-12-25",
+    "sent_day": "Friday",
+    "status": "sent",
+    "followup_sent_at": null
+  },
+  {
+    "email": "sonal.bhamre@collabera.com",
+    "company": "",
+    "hr_name": "",
+    "role_key": "ai_ml_engineer",
+    "job_title": "",
+    "job_url": "",
+    "sent_at": "2026-12-25T04:55:52.713Z",
+    "sent_date": "2026-12-25",
+    "sent_day": "Friday",
+    "status": "sent",
+    "followup_sent_at": null
+  },
+  {
+    "email": "supraja@magnustechnol.com",
+    "company": "",
+    "hr_name": "",
+    "role_key": "ai_ml_engineer",
+    "job_title": "",
+    "job_url": "",
+    "sent_at": "2026-12-25T04:55:47.372Z",
+    "sent_date": "2026-12-25",
+    "sent_day": "Friday",
+    "status": "sent",
+    "followup_sent_at": null
   }
 ]

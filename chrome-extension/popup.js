@@ -277,15 +277,19 @@ async function renderEmails(emails) {
   const THIRTY = 30 * 24 * 60 * 60 * 1000;
   const rolesToCheck = detectedRoles && detectedRoles.length > 0 ? detectedRoles : [roleSelect.value];
   for (const email of emails) {
+    if (emailStatuses[email] === "sent" || emailStatuses[email] === "fail" || emailStatuses[email] === "invalid") continue;
     const normalEmail = email.toLowerCase().trim();
     let allSent = true;
+    let anySent = false;
     for (const role of rolesToCheck) {
       const entry = db[normalEmail + "|" + role];
-      if (!entry || entry.status === "fail" || entry.status === "pending") { allSent = false; break; }
+      if (!entry || entry.status === "fail" || entry.status === "pending") { allSent = false; continue; }
       const age = Date.now() - new Date(entry.date).getTime();
-      if (age >= THIRTY) { allSent = false; break; }
+      if (age >= THIRTY) { allSent = false; continue; }
+      anySent = true;
     }
     if (allSent) emailStatuses[email] = "skip";
+    else if (anySent) emailStatuses[email] = "sent";
   }
 
   emptyEl.style.display = "none";

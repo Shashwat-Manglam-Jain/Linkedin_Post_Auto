@@ -277,37 +277,20 @@ async function renderEmails(emails) {
   const THIRTY = 30 * 24 * 60 * 60 * 1000;
   const rolesToCheck = detectedRoles && detectedRoles.length > 0 ? detectedRoles : [roleSelect.value];
 
-  // Build a map of email → all DB entries (any role) for quick lookup
-  const emailEntries = {};
+  // Build a set of emails sent with ANY role in last 30 days
+  const recentlySent = new Set();
   for (const [key, entry] of Object.entries(db)) {
+    if (entry.status !== "sent") continue;
+    const age = Date.now() - new Date(entry.date).getTime();
+    if (age >= THIRTY) continue;
     const pipeIdx = key.lastIndexOf("|");
-    if (pipeIdx === -1) continue;
-    const e = key.substring(0, pipeIdx);
-    if (!emailEntries[e]) emailEntries[e] = [];
-    emailEntries[e].push({ role: key.substring(pipeIdx + 1), ...entry });
+    if (pipeIdx !== -1) recentlySent.add(key.substring(0, pipeIdx));
   }
 
   for (const email of emails) {
     if (emailStatuses[email] === "sent" || emailStatuses[email] === "fail" || emailStatuses[email] === "invalid") continue;
     const normalEmail = email.toLowerCase().trim();
-
-    // Check if sent with ANY role in last 30 days
-    const allEntries = emailEntries[normalEmail] || [];
-    const sentWithAnyRole = allEntries.some(
-      (en) => en.status === "sent" && (Date.now() - new Date(en.date).getTime()) < THIRTY
-    );
-
-    // Check detected roles specifically
-    let allDetectedSent = true;
-    for (const role of rolesToCheck) {
-      const entry = db[normalEmail + "|" + role];
-      if (!entry || entry.status === "fail" || entry.status === "pending") { allDetectedSent = false; continue; }
-      const age = Date.now() - new Date(entry.date).getTime();
-      if (age >= THIRTY) { allDetectedSent = false; continue; }
-    }
-
-    if (allDetectedSent) emailStatuses[email] = "skip";
-    else if (sentWithAnyRole) emailStatuses[email] = "sent";
+    if (recentlySent.has(normalEmail)) emailStatuses[email] = "skip";
   }
 
   emptyEl.style.display = "none";

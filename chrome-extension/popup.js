@@ -276,25 +276,43 @@ async function renderEmails(emails) {
   const db = await getLocalDB();
   const THIRTY = 30 * 24 * 60 * 60 * 1000;
   const rolesToCheck = detectedRoles && detectedRoles.length > 0 ? detectedRoles : [roleSelect.value];
+
+  // Build a map of email → all DB entries (any role) for quick lookup
+  const emailEntries = {};
+  for (const [key, entry] of Object.entries(db)) {
+    const pipeIdx = key.lastIndexOf("|");
+    if (pipeIdx === -1) continue;
+    const e = key.substring(0, pipeIdx);
+    if (!emailEntries[e]) emailEntries[e] = [];
+    emailEntries[e].push({ role: key.substring(pipeIdx + 1), ...entry });
+  }
+
   for (const email of emails) {
     if (emailStatuses[email] === "sent" || emailStatuses[email] === "fail" || emailStatuses[email] === "invalid") continue;
     const normalEmail = email.toLowerCase().trim();
-    let allSent = true;
-    let anySent = false;
+
+    // Check if sent with ANY role in last 30 days
+    const allEntries = emailEntries[normalEmail] || [];
+    const sentWithAnyRole = allEntries.some(
+      (en) => en.status === "sent" && (Date.now() - new Date(en.date).getTime()) < THIRTY
+    );
+
+    // Check detected roles specifically
+    let allDetectedSent = true;
     for (const role of rolesToCheck) {
       const entry = db[normalEmail + "|" + role];
-      if (!entry || entry.status === "fail" || entry.status === "pending") { allSent = false; continue; }
+      if (!entry || entry.status === "fail" || entry.status === "pending") { allDetectedSent = false; continue; }
       const age = Date.now() - new Date(entry.date).getTime();
-      if (age >= THIRTY) { allSent = false; continue; }
-      anySent = true;
+      if (age >= THIRTY) { allDetectedSent = false; continue; }
     }
-    if (allSent) emailStatuses[email] = "skip";
-    else if (anySent) emailStatuses[email] = "sent";
+
+    if (allDetectedSent) emailStatuses[email] = "skip";
+    else if (sentWithAnyRole) emailStatuses[email] = "sent";
   }
 
   emptyEl.style.display = "none";
   countEl.style.display = "block";
-  const newCount = emails.filter((e) => emailStatuses[e] !== "skip").length;
+  const newCount = emails.filter((e) => !emailStatuses[e] || emailStatuses[e] === "new").length;
   countEl.innerHTML = `${emails.length} <span>emails found | ${newCount} new</span>`;
   copyBtn.disabled = false;
   sendSection.classList.add("show");

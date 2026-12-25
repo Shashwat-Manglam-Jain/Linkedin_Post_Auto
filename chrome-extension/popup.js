@@ -85,14 +85,18 @@ async function saveToLocalDB(email, roleKey, status = "sent") {
   await chrome.storage.local.set({ sentEmails: db });
 }
 
-async function checkEmail(email, roleKey) {
+async function checkEmail(email) {
   const db = await getLocalDB();
-  const entry = db[email.toLowerCase().trim() + "|" + roleKey];
-  if (!entry) return "new";
-  if (entry.status === "fail" || entry.status === "pending") return "new";
-  const age = Date.now() - new Date(entry.date).getTime();
-  if (age >= THIRTY_DAYS) return "new";
-  return "skip";
+  const normalEmail = email.toLowerCase().trim();
+  for (const [key, entry] of Object.entries(db)) {
+    const pipeIdx = key.lastIndexOf("|");
+    if (pipeIdx === -1) continue;
+    if (key.substring(0, pipeIdx) !== normalEmail) continue;
+    if (entry.status === "fail" || entry.status === "pending") continue;
+    const age = Date.now() - new Date(entry.date).getTime();
+    if (age < THIRTY_DAYS) return "skip";
+  }
+  return "new";
 }
 
 async function getTemplateCounter() {
@@ -515,18 +519,14 @@ sendBtn.addEventListener("click", async () => {
 
   const candidates = [];
   for (const email of collectedEmails) {
-    let assignedRole = null;
-    for (let j = 0; j < roles.length; j++) {
-      const r = roles[(roleIdx + j) % roles.length];
-      if ((await checkEmail(email, r)) === "new") { assignedRole = r; break; }
-    }
-    if (assignedRole) {
-      roleIdx++;
-      emailStatuses[email] = "new";
-      candidates.push({ email, role: assignedRole });
-    } else {
+    if ((await checkEmail(email)) === "skip") {
       emailStatuses[email] = "skip";
+      continue;
     }
+    const assignedRole = roles[roleIdx % roles.length];
+    roleIdx++;
+    emailStatuses[email] = "new";
+    candidates.push({ email, role: assignedRole });
   }
   updateEmailList();
   updateStats();

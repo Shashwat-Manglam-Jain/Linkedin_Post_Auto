@@ -16,14 +16,18 @@ async function bgSaveToLocalDB(email, roleKey, status) {
   await chrome.storage.local.set({ sentEmails: db });
 }
 
-async function bgCheckEmail(email, roleKey) {
+async function bgCheckEmail(email) {
   const db = await bgGetLocalDB();
-  const entry = db[email.toLowerCase().trim() + "|" + roleKey];
-  if (!entry) return "new";
-  if (entry.status === "fail" || entry.status === "pending") return "new";
-  const age = Date.now() - new Date(entry.date).getTime();
-  if (age >= BG_THIRTY_DAYS) return "new";
-  return "skip";
+  const normalEmail = email.toLowerCase().trim();
+  for (const [key, entry] of Object.entries(db)) {
+    const pipeIdx = key.lastIndexOf("|");
+    if (pipeIdx === -1) continue;
+    if (key.substring(0, pipeIdx) !== normalEmail) continue;
+    if (entry.status === "fail" || entry.status === "pending") continue;
+    const age = Date.now() - new Date(entry.date).getTime();
+    if (age < BG_THIRTY_DAYS) return "skip";
+  }
+  return "new";
 }
 
 async function bgPushToGitHub() {
@@ -136,7 +140,7 @@ async function runSendJob(candidates, settings) {
     const { email, role: roleKey } = candidates[i];
     sendJob.current = i + 1;
 
-    const freshCheck = await bgCheckEmail(email, roleKey);
+    const freshCheck = await bgCheckEmail(email);
     if (freshCheck === "skip") {
       sendJob.skipped++;
       sendJob.statuses[email] = "skip";

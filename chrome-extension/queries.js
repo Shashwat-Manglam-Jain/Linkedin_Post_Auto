@@ -2,24 +2,44 @@ document.getElementById("backBtn").addEventListener("click", () => window.close(
 
 // LinkedIn geo URNs for developed nations
 const DEVELOPED_GEO_URNS = [
+  // North America
   "103644278",  // USA
-  "101165590",  // UK
   "101174742",  // Canada
-  "101452733",  // Australia
+  // Europe
+  "101165590",  // UK
   "101282230",  // Germany
-  "102890719",  // Netherlands
-  "100025096",  // EU (European Union)
   "102257491",  // France
+  "102890719",  // Netherlands
   "106693272",  // Switzerland
-  "105646813",  // Singapore
-  "102095887",  // Japan
-  "104738515",  // Israel
-  "104042105",  // New Zealand
+  "100025096",  // EU
   "105117694",  // Ireland
   "100456513",  // Sweden
   "103883259",  // Norway
   "104514075",  // Denmark
   "100364837",  // Finland
+  "103350119",  // Belgium
+  "104738515",  // Israel
+  "106155005",  // Spain
+  "103747862",  // Italy
+  "100364199",  // Portugal
+  "101464403",  // Austria
+  "105646813",  // Singapore
+  "104514572",  // Poland
+  "101937825",  // Czech Republic
+  "103963077",  // Luxembourg
+  // Asia-Pacific
+  "102095887",  // Japan
+  "104187078",  // South Korea
+  "101452733",  // Australia
+  "104042105",  // New Zealand
+  "102454443",  // Hong Kong
+  "104187318",  // Taiwan
+  // Middle East
+  "104305776",  // UAE
+  "100459316",  // Qatar
+  "104801627",  // Saudi Arabia
+  "101728296",  // Kuwait
+  "105386060",  // Bahrain
 ];
 
 const GLOBAL_TILES = [

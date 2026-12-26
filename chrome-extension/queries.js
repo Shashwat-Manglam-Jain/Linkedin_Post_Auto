@@ -36,7 +36,7 @@ const GLOBAL_TILES = [
   },
   {
     title: "Python / Django / FastAPI",
-    roles: ["python_developer", "ai_ml_engineer"],
+    roles: ["python_developer"],
     queries: [
       'hiring "python developer" remote "send resume"',
       'hiring "python engineer" OR "backend developer" remote "send resume"',

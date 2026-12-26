@@ -31,7 +31,7 @@ const QUERY_ROLE_MAP = [
   { keywords: ["AI", "ML", "GenAI", "LLM", "machine learning", "deep learning", "artificial intelligence"], roles: ["ai_ml_engineer"] },
   { keywords: ["data scientist", "data science", "data analytics", "data analyst"], roles: ["data_scientist", "ai_ml_engineer"] },
   { keywords: ["data engineer", "ETL", "data pipeline"], roles: ["data_engineer", "python_developer"] },
-  { keywords: ["python developer", "python engineer"], roles: ["python_developer", "ai_ml_engineer"] },
+  { keywords: ["python developer", "python engineer"], roles: ["python_developer"] },
   { keywords: ["django", "fastapi", "flask"], roles: ["python_developer", "backend_engineer"] },
   { keywords: ["devops", "cloud engineer", "SRE", "AWS", "azure", "kubernetes"], roles: ["cloud_devops_engineer"] },
   { keywords: ["QA", "tester", "selenium", "playwright", "automation test"], roles: ["software_tester_qa", "software_engineer"] },

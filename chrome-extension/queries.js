@@ -152,12 +152,12 @@ function getDateRange() {
 }
 
 function buildGlobalURL(query) {
+  const geoArray = JSON.stringify(DEVELOPED_GEO_URNS);
   const params = new URLSearchParams({
     keywords: query,
     datePosted: getDateRange(),
+    authorGeoUrn: geoArray,
   });
-  // Add developed nation geo filters
-  DEVELOPED_GEO_URNS.forEach((urn) => params.append("authorGeoUrn", `["${urn}"]`));
   return `https://www.linkedin.com/search/results/content/?${params.toString()}`;
 }
 

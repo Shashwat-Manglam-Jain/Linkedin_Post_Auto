@@ -1,42 +1,36 @@
 document.getElementById("backBtn").addEventListener("click", () => window.close());
 
 const GLOBAL_QUERIES = [
-  // AI/ML — US/UK/Canada/EU remote
-  '"AI engineer" OR "ML engineer" "remote" "USA" OR "US" OR "United States" "send resume" OR "drop resume" OR "email"',
-  '"machine learning" OR "deep learning" "remote" "UK" OR "Canada" OR "Europe" "hiring" "send resume" OR "email"',
-  '"GenAI" OR "LLM" OR "generative AI" "remote" "USA" OR "United States" OR "Canada" "hiring" "resume" OR "email"',
-  '"AI" OR "ML" "remote" "Australia" OR "Germany" OR "Netherlands" "hiring" "send resume" OR "email"',
-  // Data Science — remote developed nations
-  '"data scientist" "remote" "USA" OR "US" OR "United States" "hiring" "send resume" OR "drop resume" OR "email"',
-  '"data scientist" OR "data analyst" "remote" "UK" OR "Canada" OR "Europe" "hiring" "resume" OR "email"',
-  '"data analytics" OR "data science" "remote" "Australia" OR "Germany" OR "Singapore" "hiring" "resume" OR "email"',
-  // Data Engineering
-  '"data engineer" OR "ETL" "remote" "USA" OR "US" OR "Canada" "hiring" "send resume" OR "email"',
-  '"data pipeline" OR "data engineer" "remote" "UK" OR "Europe" OR "Australia" "hiring" "resume" OR "email"',
-  // Python
-  '"python developer" "remote" "USA" OR "US" OR "United States" "hiring" "send resume" OR "drop resume" OR "email"',
-  '"python" OR "django" OR "fastapi" "remote" "UK" OR "Canada" OR "Europe" "hiring" "resume" OR "email"',
-  // DevOps / Cloud
-  '"devops engineer" OR "cloud engineer" "remote" "USA" OR "US" OR "Canada" "hiring" "send resume" OR "email"',
-  '"AWS" OR "azure" OR "kubernetes" "devops" "remote" "UK" OR "Europe" OR "Australia" "hiring" "resume" OR "email"',
-  // QA / Testing
-  '"QA engineer" OR "test engineer" "remote" "USA" OR "US" OR "Canada" "hiring" "send resume" OR "email"',
-  '"automation testing" OR "selenium" "remote" "UK" OR "Europe" OR "Australia" "hiring" "resume" OR "email"',
-  // Frontend
-  '"frontend developer" OR "react developer" "remote" "USA" OR "US" OR "Canada" "hiring" "send resume" OR "email"',
-  '"react" OR "angular" OR "vue" "frontend" "remote" "UK" OR "Europe" OR "Australia" "hiring" "resume" OR "email"',
-  // React Native / Mobile
-  '"react native" OR "mobile developer" "remote" "USA" OR "US" OR "UK" OR "Canada" "hiring" "resume" OR "email"',
-  // Full Stack
-  '"full stack developer" OR "fullstack" "remote" "USA" OR "US" OR "Canada" "hiring" "send resume" OR "email"',
-  '"MERN" OR "node.js" OR "full stack" "remote" "UK" OR "Europe" OR "Australia" "hiring" "resume" OR "email"',
-  // Software Engineer
-  '"software engineer" "remote" "USA" OR "US" OR "United States" "hiring" "send resume" OR "drop resume" OR "email"',
-  '"software engineer" OR "software developer" "remote" "UK" OR "Canada" OR "Europe" "hiring" "resume" OR "email"',
-  // Broad remote — developed nations
-  '"hiring" "remote" "USA" OR "US" "engineer" OR "developer" "send resume" OR "drop resume" OR "email"',
-  '"hiring" "remote" "UK" OR "Canada" OR "Australia" "engineer" OR "developer" "send resume" OR "email"',
-  '"hiring" "remote" "Germany" OR "Netherlands" OR "Singapore" OR "Japan" "developer" "resume" OR "email"',
+  // ── USA remote ────────────────────────────────
+  'hiring "AI engineer" remote USA "send resume"',
+  'hiring "machine learning" remote USA "drop resume"',
+  'hiring "data scientist" remote USA "send resume"',
+  'hiring "python developer" remote USA "send resume"',
+  'hiring "devops engineer" remote USA "send resume"',
+  'hiring "full stack developer" remote USA "send resume"',
+  'hiring "software engineer" remote USA "send resume"',
+  'hiring "frontend developer" remote USA "send resume"',
+  // ── UK remote ─────────────────────────────────
+  'hiring "AI engineer" remote UK "send resume"',
+  'hiring "data scientist" remote UK "send resume"',
+  'hiring "python developer" remote UK "send resume"',
+  'hiring "software engineer" remote UK "send resume"',
+  // ── Canada remote ─────────────────────────────
+  'hiring "AI engineer" remote Canada "send resume"',
+  'hiring "data scientist" remote Canada "send resume"',
+  'hiring "python developer" remote Canada "send resume"',
+  'hiring "software engineer" remote Canada "send resume"',
+  // ── Australia / Europe remote ─────────────────
+  'hiring "AI engineer" remote Australia "send resume"',
+  'hiring "software engineer" remote Australia "send resume"',
+  'hiring "data scientist" remote Germany "send resume"',
+  'hiring "python developer" remote Europe "send resume"',
+  // ── Broad developed nations ───────────────────
+  'hiring "GenAI" OR "LLM" remote USA "send resume"',
+  'hiring "react native" remote USA OR UK "send resume"',
+  'hiring "QA engineer" remote USA OR Canada "send resume"',
+  'hiring "data engineer" remote USA OR UK "send resume"',
+  'hiring "cloud engineer" remote USA OR Canada "send resume"',
 ];
 
 const INDIA_QUERIES = [

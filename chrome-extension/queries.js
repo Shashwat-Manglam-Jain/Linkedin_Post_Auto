@@ -1,41 +1,42 @@
 document.getElementById("backBtn").addEventListener("click", () => window.close());
 
 const GLOBAL_QUERIES = [
-  // AI/ML (4)
-  '"AI engineer" OR "ML engineer" "send your resume" OR "drop your resume" OR "share your resume" "@gmail.com" OR "@outlook.com" OR "@yahoo.com"',
-  '"machine learning" OR "deep learning" "urgently hiring" OR "immediate requirement" "send resume to" OR "mail your resume"',
-  '"GenAI" OR "generative AI" OR "LLM" "looking for" OR "we are hiring" "resume to" OR "cv to" OR "email at"',
-  '"artificial intelligence" OR "NLP" "experience" "send resume" OR "share CV" OR "drop resume" "years"',
-  // Data Science (3)
-  '"data scientist" "send your resume" OR "drop your resume" OR "share your resume" "@gmail.com" OR "@outlook.com"',
-  '"data analyst" OR "data analytics" "urgently hiring" OR "immediate" "send resume to" OR "mail your resume"',
-  '"data science" "looking for" OR "we are hiring" "experience" "resume to" OR "email at" "years"',
-  // Data Engineering (2)
-  '"data engineer" OR "ETL" "send your resume" OR "drop your resume" "experience" "@gmail.com" OR "@outlook.com"',
-  '"data pipeline" OR "data engineer" "urgently hiring" OR "looking for" "send resume to" OR "mail your resume"',
-  // Python (3)
-  '"python developer" "send your resume" OR "drop your resume" OR "share your resume" "@gmail.com" OR "@outlook.com"',
-  '"python" "backend" OR "developer" "urgently hiring" OR "immediate" "send resume to" OR "mail your resume"',
-  '"python" "django" OR "fastapi" OR "flask" "looking for" OR "hiring" "resume to" OR "email at"',
-  // DevOps (3)
-  '"devops engineer" OR "cloud engineer" "send your resume" OR "drop your resume" "@gmail.com" OR "@outlook.com"',
-  '"AWS" OR "azure" OR "GCP" "devops" OR "cloud" "urgently hiring" OR "immediate" "send resume to" OR "mail"',
-  '"kubernetes" OR "docker" OR "terraform" "hiring" OR "looking for" "resume to" OR "email at" "experience"',
-  // QA/Tester (2)
-  '"QA engineer" OR "test engineer" "send your resume" OR "drop your resume" "@gmail.com" OR "@outlook.com"',
-  '"automation testing" OR "selenium" OR "playwright" "hiring" OR "looking for" "send resume to" OR "email"',
-  // Frontend (2)
-  '"frontend developer" OR "react developer" "send your resume" OR "drop your resume" "@gmail.com" OR "@outlook.com"',
-  '"react" OR "angular" OR "vue" "frontend" "hiring" OR "looking for" "send resume to" OR "email at"',
-  // React Native (1)
-  '"react native" OR "mobile developer" "send your resume" OR "drop your resume" "hiring" OR "looking for"',
-  // Full Stack (3)
-  '"full stack developer" OR "fullstack" "send your resume" OR "drop your resume" "@gmail.com" OR "@outlook.com"',
-  '"MERN" OR "MEAN" OR "node.js" "hiring" OR "looking for" "send resume to" OR "mail your resume"',
-  '"full stack" "experience" "looking for" OR "we are hiring" "resume to" OR "email at" "years"',
-  // Software Engineer (2)
-  '"software engineer" OR "software developer" "send your resume" OR "drop your resume" "@gmail.com" OR "@outlook.com"',
-  '"software engineer" "experience" "urgently hiring" OR "immediate requirement" "send resume to" OR "email"',
+  // AI/ML — US/UK/Canada/EU remote
+  '"AI engineer" OR "ML engineer" "remote" "USA" OR "US" OR "United States" "send resume" OR "drop resume" OR "email"',
+  '"machine learning" OR "deep learning" "remote" "UK" OR "Canada" OR "Europe" "hiring" "send resume" OR "email"',
+  '"GenAI" OR "LLM" OR "generative AI" "remote" "USA" OR "United States" OR "Canada" "hiring" "resume" OR "email"',
+  '"AI" OR "ML" "remote" "Australia" OR "Germany" OR "Netherlands" "hiring" "send resume" OR "email"',
+  // Data Science — remote developed nations
+  '"data scientist" "remote" "USA" OR "US" OR "United States" "hiring" "send resume" OR "drop resume" OR "email"',
+  '"data scientist" OR "data analyst" "remote" "UK" OR "Canada" OR "Europe" "hiring" "resume" OR "email"',
+  '"data analytics" OR "data science" "remote" "Australia" OR "Germany" OR "Singapore" "hiring" "resume" OR "email"',
+  // Data Engineering
+  '"data engineer" OR "ETL" "remote" "USA" OR "US" OR "Canada" "hiring" "send resume" OR "email"',
+  '"data pipeline" OR "data engineer" "remote" "UK" OR "Europe" OR "Australia" "hiring" "resume" OR "email"',
+  // Python
+  '"python developer" "remote" "USA" OR "US" OR "United States" "hiring" "send resume" OR "drop resume" OR "email"',
+  '"python" OR "django" OR "fastapi" "remote" "UK" OR "Canada" OR "Europe" "hiring" "resume" OR "email"',
+  // DevOps / Cloud
+  '"devops engineer" OR "cloud engineer" "remote" "USA" OR "US" OR "Canada" "hiring" "send resume" OR "email"',
+  '"AWS" OR "azure" OR "kubernetes" "devops" "remote" "UK" OR "Europe" OR "Australia" "hiring" "resume" OR "email"',
+  // QA / Testing
+  '"QA engineer" OR "test engineer" "remote" "USA" OR "US" OR "Canada" "hiring" "send resume" OR "email"',
+  '"automation testing" OR "selenium" "remote" "UK" OR "Europe" OR "Australia" "hiring" "resume" OR "email"',
+  // Frontend
+  '"frontend developer" OR "react developer" "remote" "USA" OR "US" OR "Canada" "hiring" "send resume" OR "email"',
+  '"react" OR "angular" OR "vue" "frontend" "remote" "UK" OR "Europe" OR "Australia" "hiring" "resume" OR "email"',
+  // React Native / Mobile
+  '"react native" OR "mobile developer" "remote" "USA" OR "US" OR "UK" OR "Canada" "hiring" "resume" OR "email"',
+  // Full Stack
+  '"full stack developer" OR "fullstack" "remote" "USA" OR "US" OR "Canada" "hiring" "send resume" OR "email"',
+  '"MERN" OR "node.js" OR "full stack" "remote" "UK" OR "Europe" OR "Australia" "hiring" "resume" OR "email"',
+  // Software Engineer
+  '"software engineer" "remote" "USA" OR "US" OR "United States" "hiring" "send resume" OR "drop resume" OR "email"',
+  '"software engineer" OR "software developer" "remote" "UK" OR "Canada" OR "Europe" "hiring" "resume" OR "email"',
+  // Broad remote — developed nations
+  '"hiring" "remote" "USA" OR "US" "engineer" OR "developer" "send resume" OR "drop resume" OR "email"',
+  '"hiring" "remote" "UK" OR "Canada" OR "Australia" "engineer" OR "developer" "send resume" OR "email"',
+  '"hiring" "remote" "Germany" OR "Netherlands" OR "Singapore" OR "Japan" "developer" "resume" OR "email"',
 ];
 
 const INDIA_QUERIES = [

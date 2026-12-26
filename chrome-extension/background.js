@@ -1,6 +1,6 @@
 try { importScripts('config.js', 'shared.js'); } catch (e) {}
 
-const BG_TEMPLATES = ["highlights", "professional", "key_highlights", "linkedin_inquiry", "direct"];
+const BG_TEMPLATES = ["highlights", "professional", "key_highlights", "linkedin_inquiry", "direct", "simple", "formal", "role_fit"];
 const BG_THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
 
 let sendJob = null;

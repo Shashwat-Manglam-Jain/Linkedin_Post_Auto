@@ -45,7 +45,7 @@ const DEVELOPED_GEO_URNS = [
 const GLOBAL_TILES = [
   {
     title: "AI / ML / GenAI / Data Science",
-    roles: ["ai_ml_engineer", "data_scientist"],
+    roles: ["ai_ml_data_science", "data_scientist"],
     queries: [
       '#hiring AI OR ML OR "data scientist" OR GenAI remote OR WFH OR freelance "send resume" OR "drop resume" OR "email at"',
       '#hiring "machine learning" OR LLM OR NLP OR "deep learning" remote OR "work from home" OR contract "resume" OR "cv to"',
@@ -121,7 +121,7 @@ const INDIA_TILES = [
   {
     title: "AI / ML / Data Science",
     region: "India",
-    roles: ["ai_ml_engineer", "data_scientist"],
+    roles: ["ai_ml_data_science", "data_scientist"],
     queries: [
       '#hiring AI OR ML OR "data scientist" OR GenAI India "send resume" OR "drop resume" OR "email"',
       '#hiring "machine learning" OR LLM OR NLP India "resume" OR "cv to" OR "email at"',
@@ -157,7 +157,7 @@ const INDIA_TILES = [
   {
     title: "Indore / Bhopal",
     region: "Indore",
-    roles: ["ai_ml_engineer", "python_developer", "full_stack_developer"],
+    roles: ["ai_ml_data_science", "python_developer", "full_stack_developer"],
     queries: [
       '#hiring developer OR engineer Indore OR Bhopal "send resume" OR "drop resume" OR "email"',
       '#hiring python OR AI OR "full stack" Indore OR Bhopal "resume" OR "cv to"',

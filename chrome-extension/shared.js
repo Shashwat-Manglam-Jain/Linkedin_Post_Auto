@@ -14,22 +14,23 @@ const GITHUB_DB_PATH = "data/sent_emails.json";
 const GITHUB_DB_URL = `https://raw.githubusercontent.com/${GITHUB_REPO}/main/${GITHUB_DB_PATH}`;
 
 const ROLE_TITLES = {
-  ai_ml_engineer: "AI/ML Engineer",
+  ai_ml_data_science: "AI/ML & Data Science Engineer",
   data_scientist: "Data Scientist",
   python_developer: "Python Developer",
-  cloud_devops_engineer: "Cloud/DevOps Engineer",
-  full_stack_developer: "Full-Stack Developer",
+  cloud_devops_engineer: "DevOps Engineer",
+  full_stack_developer: "Full-Stack Python Developer",
   backend_engineer: "Backend Developer",
   data_engineer: "Data Engineer",
   software_tester_qa: "QA Engineer",
   react_native_developer: "React Native Developer",
   frontend_developer: "Frontend Developer",
   software_engineer: "Software Engineer",
+  seo_digital_marketing: "Digital Marketing Specialist",
 };
 
 const QUERY_ROLE_MAP = [
-  { keywords: ["AI", "ML", "GenAI", "LLM", "machine learning", "deep learning", "artificial intelligence"], roles: ["ai_ml_engineer"] },
-  { keywords: ["data scientist", "data science", "data analytics", "data analyst"], roles: ["data_scientist", "ai_ml_engineer"] },
+  { keywords: ["AI", "ML", "GenAI", "LLM", "machine learning", "deep learning", "artificial intelligence"], roles: ["ai_ml_data_science"] },
+  { keywords: ["data scientist", "data science", "data analytics", "data analyst"], roles: ["data_scientist", "ai_ml_data_science"] },
   { keywords: ["data engineer", "ETL", "data pipeline"], roles: ["data_engineer", "python_developer"] },
   { keywords: ["python developer", "python engineer"], roles: ["python_developer"] },
   { keywords: ["django", "fastapi", "flask"], roles: ["python_developer", "backend_engineer"] },

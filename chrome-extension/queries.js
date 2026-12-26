@@ -1,108 +1,263 @@
 document.getElementById("backBtn").addEventListener("click", () => window.close());
 
-const GLOBAL_QUERIES = [
-  // ── USA remote ────────────────────────────────
-  'hiring "AI engineer" remote USA "send resume"',
-  'hiring "machine learning" remote USA "drop resume"',
-  'hiring "data scientist" remote USA "send resume"',
-  'hiring "python developer" remote USA "send resume"',
-  'hiring "devops engineer" remote USA "send resume"',
-  'hiring "full stack developer" remote USA "send resume"',
-  'hiring "software engineer" remote USA "send resume"',
-  'hiring "frontend developer" remote USA "send resume"',
-  // ── UK remote ─────────────────────────────────
-  'hiring "AI engineer" remote UK "send resume"',
-  'hiring "data scientist" remote UK "send resume"',
-  'hiring "python developer" remote UK "send resume"',
-  'hiring "software engineer" remote UK "send resume"',
-  // ── Canada remote ─────────────────────────────
-  'hiring "AI engineer" remote Canada "send resume"',
-  'hiring "data scientist" remote Canada "send resume"',
-  'hiring "python developer" remote Canada "send resume"',
-  'hiring "software engineer" remote Canada "send resume"',
-  // ── Australia / Europe remote ─────────────────
-  'hiring "AI engineer" remote Australia "send resume"',
-  'hiring "software engineer" remote Australia "send resume"',
-  'hiring "data scientist" remote Germany "send resume"',
-  'hiring "python developer" remote Europe "send resume"',
-  // ── Broad developed nations ───────────────────
-  'hiring "GenAI" OR "LLM" remote USA "send resume"',
-  'hiring "react native" remote USA OR UK "send resume"',
-  'hiring "QA engineer" remote USA OR Canada "send resume"',
-  'hiring "data engineer" remote USA OR UK "send resume"',
-  'hiring "cloud engineer" remote USA OR Canada "send resume"',
+// LinkedIn geo URNs for developed nations
+const DEVELOPED_GEO_URNS = [
+  "103644278",  // USA
+  "101165590",  // UK
+  "101174742",  // Canada
+  "101452733",  // Australia
+  "101282230",  // Germany
+  "102890719",  // Netherlands
+  "100025096",  // EU (European Union)
+  "102257491",  // France
+  "106693272",  // Switzerland
+  "105646813",  // Singapore
+  "102095887",  // Japan
+  "104738515",  // Israel
+  "104042105",  // New Zealand
+  "105117694",  // Ireland
+  "100456513",  // Sweden
+  "103883259",  // Norway
+  "104514075",  // Denmark
+  "100364837",  // Finland
 ];
 
-const INDIA_QUERIES = [
-  // Indore (5)
-  '"AI" OR "ML" OR "python" Indore "hiring" OR "looking for" "send resume" OR "drop resume" OR "email"',
-  '"python developer" OR "full stack" Indore "hiring" "send your resume" OR "mail your resume"',
-  '"devops" OR "cloud" Indore "hiring" OR "looking for" "send resume" OR "email at"',
-  '"data scientist" OR "data analyst" Indore "hiring" "send resume" OR "email"',
-  '"software" OR "developer" Indore "hiring" OR "urgently" "resume to" OR "email at"',
-  // Bhopal (5)
-  '"AI" OR "ML" OR "python" Bhopal "hiring" OR "looking for" "send resume" OR "drop resume" OR "email"',
-  '"python developer" OR "full stack" Bhopal "hiring" "send your resume" OR "mail your resume"',
-  '"devops" OR "cloud" Bhopal "hiring" OR "looking for" "send resume" OR "email at"',
-  '"data scientist" OR "data analyst" Bhopal "hiring" "send resume" OR "email"',
-  '"software" OR "developer" Bhopal "hiring" OR "urgently" "resume to" OR "email at"',
-  // All India (10)
-  '"AI engineer" OR "ML engineer" India "send your resume" OR "drop your resume" "@gmail.com" OR "@outlook.com"',
-  '"GenAI" OR "LLM" OR "deep learning" India "hiring" "send resume to" OR "mail your resume"',
-  '"python developer" India "send your resume" OR "drop your resume" "@gmail.com" OR "@outlook.com"',
-  '"data scientist" India "send your resume" OR "drop your resume" "experience" "years"',
-  '"data engineer" OR "ETL" India "hiring" OR "looking for" "send resume to" OR "email at"',
-  '"devops" OR "cloud engineer" India "send your resume" OR "drop your resume" "@gmail.com" OR "@outlook.com"',
-  '"QA engineer" OR "test engineer" India "hiring" "send resume to" OR "mail your resume"',
-  '"frontend" OR "react developer" India "hiring" "send your resume" OR "drop your resume"',
-  '"react native" OR "mobile developer" India "hiring" "send resume to" OR "email at"',
-  '"full stack" OR "MERN" India "send your resume" OR "drop your resume" "@gmail.com" OR "@outlook.com"',
+const GLOBAL_TILES = [
+  {
+    title: "AI / ML / GenAI / Data Science",
+    roles: ["ai_ml_engineer", "data_scientist"],
+    queries: [
+      'hiring "AI engineer" OR "ML engineer" remote "send resume"',
+      'hiring "data scientist" OR "machine learning" remote "send resume"',
+      'hiring "GenAI" OR "LLM" OR "deep learning" remote "send resume"',
+      'hiring "NLP" OR "computer vision" remote "send resume"',
+      '"artificial intelligence" OR "data science" remote hiring "drop resume" OR "email"',
+    ],
+  },
+  {
+    title: "Python / Django / FastAPI",
+    roles: ["python_developer", "ai_ml_engineer"],
+    queries: [
+      'hiring "python developer" remote "send resume"',
+      'hiring "python engineer" OR "backend developer" remote "send resume"',
+      'hiring "django" OR "fastapi" OR "flask" remote "send resume"',
+    ],
+  },
+  {
+    title: "Full Stack / MERN / Node",
+    roles: ["full_stack_developer", "software_engineer"],
+    queries: [
+      'hiring "full stack developer" remote "send resume"',
+      'hiring "MERN" OR "node.js" OR "fullstack" remote "send resume"',
+      'hiring "full stack engineer" remote "drop resume" OR "email"',
+    ],
+  },
+  {
+    title: "DevOps / Cloud / SRE",
+    roles: ["cloud_devops_engineer"],
+    queries: [
+      'hiring "devops engineer" remote "send resume"',
+      'hiring "cloud engineer" OR "AWS" OR "azure" remote "send resume"',
+      'hiring "SRE" OR "kubernetes" OR "terraform" remote "send resume"',
+    ],
+  },
+  {
+    title: "Frontend / React / Angular",
+    roles: ["frontend_developer", "software_engineer"],
+    queries: [
+      'hiring "frontend developer" OR "react developer" remote "send resume"',
+      'hiring "angular" OR "vue" OR "frontend engineer" remote "send resume"',
+    ],
+  },
+  {
+    title: "React Native / Mobile",
+    roles: ["react_native_developer", "software_engineer"],
+    queries: [
+      'hiring "react native" OR "mobile developer" remote "send resume"',
+      'hiring "iOS" OR "android" OR "flutter" remote "send resume"',
+    ],
+  },
+  {
+    title: "Data Engineer / ETL",
+    roles: ["data_engineer", "python_developer"],
+    queries: [
+      'hiring "data engineer" remote "send resume"',
+      'hiring "ETL" OR "data pipeline" OR "spark" remote "send resume"',
+    ],
+  },
+  {
+    title: "QA / Testing / Automation",
+    roles: ["software_tester_qa", "software_engineer"],
+    queries: [
+      'hiring "QA engineer" OR "test engineer" remote "send resume"',
+      'hiring "automation testing" OR "selenium" OR "playwright" remote "send resume"',
+    ],
+  },
+  {
+    title: "Software Engineer",
+    roles: ["software_engineer"],
+    queries: [
+      'hiring "software engineer" remote "send resume"',
+      'hiring "software developer" remote "send resume" OR "drop resume"',
+    ],
+  },
 ];
 
-function getRegionLabel(query, group) {
-  if (group === "global") return "Global";
-  const lower = query.toLowerCase();
-  if (lower.includes("indore")) return "Indore";
-  if (lower.includes("bhopal")) return "Bhopal";
-  return "India";
-}
+const INDIA_TILES = [
+  {
+    title: "AI / ML / Data Science",
+    region: "India",
+    roles: ["ai_ml_engineer", "data_scientist"],
+    queries: [
+      'hiring "AI engineer" OR "ML engineer" India "send resume"',
+      'hiring "data scientist" OR "data science" India "send resume"',
+      'hiring "GenAI" OR "deep learning" India "send resume"',
+    ],
+  },
+  {
+    title: "Python / Backend",
+    region: "India",
+    roles: ["python_developer"],
+    queries: [
+      'hiring "python developer" India "send resume"',
+      'hiring "django" OR "fastapi" India "send resume"',
+    ],
+  },
+  {
+    title: "Full Stack / MERN",
+    region: "India",
+    roles: ["full_stack_developer", "software_engineer"],
+    queries: [
+      'hiring "full stack developer" India "send resume"',
+      'hiring "MERN" OR "node.js" India "send resume"',
+    ],
+  },
+  {
+    title: "DevOps / Cloud",
+    region: "India",
+    roles: ["cloud_devops_engineer"],
+    queries: [
+      'hiring "devops engineer" India "send resume"',
+      'hiring "cloud engineer" OR "AWS" India "send resume"',
+    ],
+  },
+  {
+    title: "Frontend / React",
+    region: "India",
+    roles: ["frontend_developer"],
+    queries: [
+      'hiring "frontend developer" OR "react developer" India "send resume"',
+    ],
+  },
+  {
+    title: "QA / Testing",
+    region: "India",
+    roles: ["software_tester_qa"],
+    queries: [
+      'hiring "QA engineer" OR "tester" India "send resume"',
+    ],
+  },
+  {
+    title: "Software Engineer",
+    region: "India",
+    roles: ["software_engineer"],
+    queries: [
+      'hiring "software engineer" India "send resume"',
+      'hiring "software developer" India "send resume"',
+    ],
+  },
+  {
+    title: "Indore / Bhopal",
+    region: "Indore",
+    roles: ["ai_ml_engineer", "python_developer", "full_stack_developer"],
+    queries: [
+      'hiring developer OR engineer Indore "send resume" OR "email"',
+      'hiring developer OR engineer Bhopal "send resume" OR "email"',
+      'hiring "python" OR "AI" OR "full stack" Indore OR Bhopal "resume"',
+    ],
+  },
+];
 
 let activeTab = "global";
 
-function renderQueries() {
-  const queries = activeTab === "global" ? GLOBAL_QUERIES : INDIA_QUERIES;
+function getDateRange() {
+  return document.getElementById("dateRange").value;
+}
+
+function buildGlobalURL(query) {
+  const params = new URLSearchParams({
+    keywords: query,
+    datePosted: getDateRange(),
+  });
+  // Add developed nation geo filters
+  DEVELOPED_GEO_URNS.forEach((urn) => params.append("authorGeoUrn", `["${urn}"]`));
+  return `https://www.linkedin.com/search/results/content/?${params.toString()}`;
+}
+
+function buildIndiaURL(query) {
+  const params = new URLSearchParams({
+    keywords: query,
+    datePosted: getDateRange(),
+  });
+  return `https://www.linkedin.com/search/results/content/?${params.toString()}`;
+}
+
+function renderTiles() {
+  const tiles = activeTab === "global" ? GLOBAL_TILES : INDIA_TILES;
   const list = document.getElementById("queryList");
   list.innerHTML = "";
 
-  queries.forEach((q, i) => {
-    const roles = getRolesForQuery(q);
-    const region = getRegionLabel(q, activeTab);
-    const roleTags = roles.map((r) => `<span class="role-tag">${esc(ROLE_TITLES[r] || r)}</span>`).join("");
+  let globalIdx = 0;
 
-    const item = document.createElement("div");
-    item.className = "query-item";
-    item.innerHTML = `
-      <span class="q-num">${i + 1}</span>
-      <div class="q-body">
-        <div class="q-text">${esc(q)}</div>
-        <div class="q-meta">
-          <span class="region-tag ${region.toLowerCase()}">${region}</span>
-          ${roleTags}
-        </div>
-      </div>
-      <button class="q-open">Open</button>
-    `;
+  tiles.forEach((tile) => {
+    const el = document.createElement("div");
+    el.className = "tile";
 
-    item.querySelector(".q-open").addEventListener("click", () => {
-      const dateRange = document.getElementById("dateRange").value;
-      const url = buildLinkedInURL(q, dateRange);
-      chrome.tabs.create({ url });
+    const roleTags = tile.roles.map((r) => `<span class="role-tag">${esc(ROLE_TITLES[r] || r)}</span>`).join("");
+    const regionTag = tile.region
+      ? `<span class="region-tag ${tile.region.toLowerCase()}">${tile.region}</span>`
+      : activeTab === "global" ? '<span class="region-tag global">Remote</span>' : '';
+
+    let queryRows = "";
+    tile.queries.forEach((q, i) => {
+      globalIdx++;
+      queryRows += `
+        <div class="q-row">
+          <span class="q-num">${globalIdx}</span>
+          <span class="q-text">${esc(q)}</span>
+          <button class="q-open" data-query="${esc(q)}">Open</button>
+        </div>`;
     });
 
-    list.appendChild(item);
-  });
+    el.innerHTML = `
+      <div class="tile-header">
+        <span class="tile-title">${esc(tile.title)}</span>
+        <span class="tile-count">${tile.queries.length}</span>
+      </div>
+      <div class="tile-roles">${regionTag}${roleTags}</div>
+      <div class="tile-queries">${queryRows}</div>
+      <button class="tile-open-all" data-tile="${esc(tile.title)}">Open All ${tile.queries.length}</button>
+    `;
 
-  document.getElementById("queryCount").textContent = `${queries.length} queries`;
+    // Individual open buttons
+    el.querySelectorAll(".q-open").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const q = btn.getAttribute("data-query");
+        const url = activeTab === "global" ? buildGlobalURL(q) : buildIndiaURL(q);
+        chrome.tabs.create({ url });
+      });
+    });
+
+    // Open all in tile
+    el.querySelector(".tile-open-all").addEventListener("click", () => {
+      tile.queries.forEach((q, i) => {
+        const url = activeTab === "global" ? buildGlobalURL(q) : buildIndiaURL(q);
+        setTimeout(() => chrome.tabs.create({ url, active: false }), i * 1500);
+      });
+    });
+
+    list.appendChild(el);
+  });
 }
 
 document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -110,16 +265,20 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
     document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     activeTab = btn.dataset.tab;
-    renderQueries();
+    renderTiles();
   });
 });
 
 document.getElementById("openAllBtn").addEventListener("click", () => {
-  const queries = activeTab === "global" ? GLOBAL_QUERIES : INDIA_QUERIES;
-  const dateRange = document.getElementById("dateRange").value;
-  queries.forEach((q, i) => {
-    setTimeout(() => chrome.tabs.create({ url: buildLinkedInURL(q, dateRange), active: false }), i * 1500);
+  const tiles = activeTab === "global" ? GLOBAL_TILES : INDIA_TILES;
+  let delay = 0;
+  tiles.forEach((tile) => {
+    tile.queries.forEach((q) => {
+      const url = activeTab === "global" ? buildGlobalURL(q) : buildIndiaURL(q);
+      setTimeout(() => chrome.tabs.create({ url, active: false }), delay);
+      delay += 1500;
+    });
   });
 });
 
-renderQueries();
+renderTiles();

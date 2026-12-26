@@ -61,7 +61,7 @@
     }
     .tab-btn.active { background: #0a66c2; color: white; border-color: #0a66c2; }
     .tab-btn:hover:not(.active) { background: #f0f7ff; }
-    #queryCount { font-size: 13px; color: #666; }
+    .toolbar-right { display: flex; align-items: center; gap: 8px; }
     #dateRange {
       padding: 7px 10px;
       border-radius: 16px;
@@ -83,44 +83,45 @@
       cursor: pointer;
     }
     #openAllBtn:hover { background: #fff3e0; }
-    .query-list {
+
+    /* Tile layout */
+    .tile-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
       padding: 0 0 20px;
     }
-    .query-list::-webkit-scrollbar { width: 4px; }
-    .query-list::-webkit-scrollbar-thumb { background: #ccc; border-radius: 2px; }
-    .query-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 10px 14px;
+    .tile {
       background: white;
       border: 1px solid #e8e8e8;
-      border-radius: 10px;
-      margin-bottom: 6px;
+      border-radius: 12px;
+      overflow: hidden;
     }
-    .query-item:hover { border-color: #0a66c2; box-shadow: 0 2px 8px rgba(10,102,194,0.08); }
-    .q-num {
-      flex: none;
-      width: 26px; height: 26px;
-      border-radius: 50%;
-      background: #e3f2fd;
-      color: #0a66c2;
-      font-size: 12px;
-      font-weight: 700;
+    .tile:hover { border-color: #0a66c2; box-shadow: 0 2px 10px rgba(10,102,194,0.1); }
+    .tile-header {
+      padding: 12px 14px 8px;
       display: flex;
       align-items: center;
-      justify-content: center;
-      margin-top: 2px;
+      justify-content: space-between;
     }
-    .q-body { flex: 1; min-width: 0; }
-    .q-text {
-      font-size: 13px;
-      color: #333;
-      line-height: 1.4;
-      word-break: break-word;
-      margin-bottom: 6px;
+    .tile-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1d2226;
     }
-    .q-meta { display: flex; flex-wrap: wrap; gap: 4px; }
+    .tile-count {
+      font-size: 11px;
+      color: #666;
+      background: #f0f0f0;
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+    .tile-roles {
+      padding: 0 14px 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
     .role-tag {
       font-size: 10px;
       padding: 3px 8px;
@@ -129,6 +130,64 @@
       color: #7b1fa2;
       font-weight: 600;
     }
+    .tile-queries {
+      padding: 0 10px 10px;
+    }
+    .q-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 6px;
+      border-radius: 8px;
+      cursor: default;
+    }
+    .q-row:hover { background: #f5f8ff; }
+    .q-num {
+      flex: none;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: #e3f2fd;
+      color: #0a66c2;
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .q-text {
+      flex: 1;
+      font-size: 12px;
+      color: #555;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+    .q-open {
+      flex: none;
+      padding: 4px 10px;
+      border-radius: 12px;
+      border: 1px solid #0a66c2;
+      background: white;
+      color: #0a66c2;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .q-open:hover { background: #e3f2fd; }
+    .tile-open-all {
+      display: block;
+      width: calc(100% - 20px);
+      margin: 0 10px 10px;
+      padding: 7px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+      background: #fafafa;
+      color: #0a66c2;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .tile-open-all:hover { background: #e3f2fd; border-color: #0a66c2; }
     .region-tag {
       font-size: 10px;
       padding: 3px 8px;
@@ -139,28 +198,15 @@
     .region-tag.indore { background: #e8f5e9; color: #2e7d32; }
     .region-tag.bhopal { background: #fff3e0; color: #e65100; }
     .region-tag.india { background: #fce4ec; color: #c62828; }
-    .q-open {
-      flex: none;
-      padding: 7px 14px;
-      border-radius: 14px;
-      border: 1px solid #0a66c2;
-      background: white;
-      color: #0a66c2;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      margin-top: 2px;
-    }
-    .q-open:hover { background: #e3f2fd; }
+
     @media (max-width: 600px) {
       .header { padding: 14px 16px; }
       .header-text { font-size: 16px; }
       .container { padding: 0 10px; }
       .toolbar { gap: 6px; }
       .tab-btn { padding: 6px 12px; font-size: 12px; }
-      .query-item { padding: 8px 10px; gap: 6px; }
-      .q-text { font-size: 12px; }
-      .q-open { padding: 6px 10px; font-size: 11px; }
+      .tile-grid { grid-template-columns: 1fr; }
+      .q-text { font-size: 11px; }
     }
   </style>
 </head>
@@ -170,7 +216,7 @@
       <img src="icon48.png" alt="">
       <div>
         <div class="header-text">Search Queries</div>
-        <div class="header-sub">LinkedIn post searches with auto role mapping</div>
+        <div class="header-sub">LinkedIn post searches — developed nations remote</div>
       </div>
     </div>
     <button class="back-btn" id="backBtn">Back</button>
@@ -178,18 +224,19 @@
   <div class="container">
     <div class="toolbar">
       <div class="tabs">
-        <button class="tab-btn active" data-tab="global">Global</button>
+        <button class="tab-btn active" data-tab="global">Global Remote</button>
         <button class="tab-btn" data-tab="india">India</button>
       </div>
-      <span id="queryCount">-- queries</span>
-      <select id="dateRange">
-        <option value="&quot;past-24h&quot;">Past 24h</option>
-        <option value="&quot;past-week&quot;" selected>Past Week</option>
-        <option value="&quot;past-month&quot;">Past Month</option>
-      </select>
-      <button id="openAllBtn">Open All</button>
+      <div class="toolbar-right">
+        <select id="dateRange">
+          <option value="&quot;past-24h&quot;" selected>Past 24h</option>
+          <option value="&quot;past-week&quot;">Past Week</option>
+          <option value="&quot;past-month&quot;">Past Month</option>
+        </select>
+        <button id="openAllBtn">Open All</button>
+      </div>
     </div>
-    <div id="queryList" class="query-list"></div>
+    <div id="queryList" class="tile-grid"></div>
   </div>
   <script src="config.js"></script>
   <script src="shared.js"></script>

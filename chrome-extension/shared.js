@@ -58,7 +58,7 @@ function getGitHubToken() {
 function buildLinkedInURL(query, dateRange) {
   const params = new URLSearchParams({
     keywords: query,
-    datePosted: dateRange || '"past-week"',
+    datePosted: dateRange || '"past-24h"',
   });
   return `https://www.linkedin.com/search/results/content/?${params.toString()}`;
 }

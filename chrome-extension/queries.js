@@ -27,78 +27,72 @@ const GLOBAL_TILES = [
     title: "AI / ML / GenAI / Data Science",
     roles: ["ai_ml_engineer", "data_scientist"],
     queries: [
-      'hiring "AI engineer" OR "ML engineer" remote "send resume"',
-      'hiring "data scientist" OR "machine learning" remote "send resume"',
-      'hiring "GenAI" OR "LLM" OR "deep learning" remote "send resume"',
-      'hiring "NLP" OR "computer vision" remote "send resume"',
-      '"artificial intelligence" OR "data science" remote hiring "drop resume" OR "email"',
+      '#hiring AI OR ML OR "data scientist" OR GenAI remote OR WFH OR freelance "send resume" OR "drop resume" OR "email at"',
+      '#hiring "machine learning" OR LLM OR NLP OR "deep learning" remote OR "work from home" OR contract "resume" OR "cv to"',
     ],
   },
   {
-    title: "Python / Django / FastAPI",
+    title: "Python / Backend",
     roles: ["python_developer"],
     queries: [
-      'hiring "python developer" remote "send resume"',
-      'hiring "python engineer" OR "backend developer" remote "send resume"',
-      'hiring "django" OR "fastapi" OR "flask" remote "send resume"',
+      '#hiring python OR django OR fastapi developer remote OR WFH OR freelance "send resume" OR "drop resume" OR "email at"',
+      '#hiring "python developer" OR "backend developer" remote OR "work from home" OR contract "resume" OR "cv to"',
     ],
   },
   {
     title: "Full Stack / MERN / Node",
     roles: ["full_stack_developer", "software_engineer"],
     queries: [
-      'hiring "full stack developer" remote "send resume"',
-      'hiring "MERN" OR "node.js" OR "fullstack" remote "send resume"',
-      'hiring "full stack engineer" remote "drop resume" OR "email"',
+      '#hiring "full stack" OR MERN OR node.js developer remote OR WFH OR freelance "send resume" OR "drop resume" OR "email at"',
+      '#hiring fullstack OR "full stack engineer" remote OR "work from home" OR contract "resume" OR "cv to"',
     ],
   },
   {
     title: "DevOps / Cloud / SRE",
     roles: ["cloud_devops_engineer"],
     queries: [
-      'hiring "devops engineer" remote "send resume"',
-      'hiring "cloud engineer" OR "AWS" OR "azure" remote "send resume"',
-      'hiring "SRE" OR "kubernetes" OR "terraform" remote "send resume"',
+      '#hiring devops OR "cloud engineer" OR AWS OR azure remote OR WFH OR freelance "send resume" OR "drop resume" OR "email at"',
+      '#hiring SRE OR kubernetes OR terraform OR docker remote OR "work from home" OR contract "resume" OR "cv to"',
     ],
   },
   {
     title: "Frontend / React / Angular",
     roles: ["frontend_developer", "software_engineer"],
     queries: [
-      'hiring "frontend developer" OR "react developer" remote "send resume"',
-      'hiring "angular" OR "vue" OR "frontend engineer" remote "send resume"',
+      '#hiring frontend OR react OR angular OR vue developer remote OR WFH OR freelance "send resume" OR "drop resume" OR "email at"',
+      '#hiring "frontend engineer" OR "react developer" OR "UI developer" remote OR "work from home" OR contract "resume" OR "cv to"',
     ],
   },
   {
     title: "React Native / Mobile",
     roles: ["react_native_developer", "software_engineer"],
     queries: [
-      'hiring "react native" OR "mobile developer" remote "send resume"',
-      'hiring "iOS" OR "android" OR "flutter" remote "send resume"',
+      '#hiring "react native" OR iOS OR android OR flutter remote OR WFH OR freelance "send resume" OR "drop resume" OR "email at"',
+      '#hiring "mobile developer" OR "app developer" remote OR "work from home" OR contract "resume" OR "cv to"',
     ],
   },
   {
     title: "Data Engineer / ETL",
     roles: ["data_engineer", "python_developer"],
     queries: [
-      'hiring "data engineer" remote "send resume"',
-      'hiring "ETL" OR "data pipeline" OR "spark" remote "send resume"',
+      '#hiring "data engineer" OR ETL OR spark OR "data pipeline" remote OR WFH OR freelance "send resume" OR "drop resume" OR "email at"',
+      '#hiring "data engineering" OR airflow OR snowflake remote OR "work from home" OR contract "resume" OR "cv to"',
     ],
   },
   {
     title: "QA / Testing / Automation",
     roles: ["software_tester_qa", "software_engineer"],
     queries: [
-      'hiring "QA engineer" OR "test engineer" remote "send resume"',
-      'hiring "automation testing" OR "selenium" OR "playwright" remote "send resume"',
+      '#hiring QA OR "test engineer" OR selenium OR playwright remote OR WFH OR freelance "send resume" OR "drop resume" OR "email at"',
+      '#hiring "automation testing" OR SDET OR "quality assurance" remote OR "work from home" OR contract "resume" OR "cv to"',
     ],
   },
   {
     title: "Software Engineer",
     roles: ["software_engineer"],
     queries: [
-      'hiring "software engineer" remote "send resume"',
-      'hiring "software developer" remote "send resume" OR "drop resume"',
+      '#hiring "software engineer" OR "software developer" remote OR WFH OR freelance "send resume" OR "drop resume" OR "email at"',
+      '#hiring developer OR engineer project OR contract OR remote OR "work from home" "resume" OR "cv to"',
     ],
   },
 ];
@@ -109,61 +103,35 @@ const INDIA_TILES = [
     region: "India",
     roles: ["ai_ml_engineer", "data_scientist"],
     queries: [
-      'hiring "AI engineer" OR "ML engineer" India "send resume"',
-      'hiring "data scientist" OR "data science" India "send resume"',
-      'hiring "GenAI" OR "deep learning" India "send resume"',
+      '#hiring AI OR ML OR "data scientist" OR GenAI India "send resume" OR "drop resume" OR "email"',
+      '#hiring "machine learning" OR LLM OR NLP India "resume" OR "cv to" OR "email at"',
     ],
   },
   {
-    title: "Python / Backend",
+    title: "Python / Full Stack / Backend",
     region: "India",
-    roles: ["python_developer"],
+    roles: ["python_developer", "full_stack_developer"],
     queries: [
-      'hiring "python developer" India "send resume"',
-      'hiring "django" OR "fastapi" India "send resume"',
+      '#hiring python OR django OR "full stack" OR MERN India "send resume" OR "drop resume" OR "email"',
+      '#hiring developer OR engineer python OR node.js India "resume" OR "cv to" OR "email at"',
     ],
   },
   {
-    title: "Full Stack / MERN",
+    title: "DevOps / Cloud / QA",
     region: "India",
-    roles: ["full_stack_developer", "software_engineer"],
+    roles: ["cloud_devops_engineer", "software_tester_qa"],
     queries: [
-      'hiring "full stack developer" India "send resume"',
-      'hiring "MERN" OR "node.js" India "send resume"',
+      '#hiring devops OR "cloud engineer" OR AWS OR QA India "send resume" OR "drop resume" OR "email"',
+      '#hiring kubernetes OR selenium OR testing OR azure India "resume" OR "cv to" OR "email at"',
     ],
   },
   {
-    title: "DevOps / Cloud",
+    title: "Frontend / Mobile / Software",
     region: "India",
-    roles: ["cloud_devops_engineer"],
+    roles: ["frontend_developer", "software_engineer"],
     queries: [
-      'hiring "devops engineer" India "send resume"',
-      'hiring "cloud engineer" OR "AWS" India "send resume"',
-    ],
-  },
-  {
-    title: "Frontend / React",
-    region: "India",
-    roles: ["frontend_developer"],
-    queries: [
-      'hiring "frontend developer" OR "react developer" India "send resume"',
-    ],
-  },
-  {
-    title: "QA / Testing",
-    region: "India",
-    roles: ["software_tester_qa"],
-    queries: [
-      'hiring "QA engineer" OR "tester" India "send resume"',
-    ],
-  },
-  {
-    title: "Software Engineer",
-    region: "India",
-    roles: ["software_engineer"],
-    queries: [
-      'hiring "software engineer" India "send resume"',
-      'hiring "software developer" India "send resume"',
+      '#hiring frontend OR react OR angular OR "react native" India "send resume" OR "drop resume" OR "email"',
+      '#hiring "software engineer" OR "software developer" OR mobile India "resume" OR "cv to" OR "email at"',
     ],
   },
   {
@@ -171,9 +139,8 @@ const INDIA_TILES = [
     region: "Indore",
     roles: ["ai_ml_engineer", "python_developer", "full_stack_developer"],
     queries: [
-      'hiring developer OR engineer Indore "send resume" OR "email"',
-      'hiring developer OR engineer Bhopal "send resume" OR "email"',
-      'hiring "python" OR "AI" OR "full stack" Indore OR Bhopal "resume"',
+      '#hiring developer OR engineer Indore OR Bhopal "send resume" OR "drop resume" OR "email"',
+      '#hiring python OR AI OR "full stack" Indore OR Bhopal "resume" OR "cv to"',
     ],
   },
 ];

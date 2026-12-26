@@ -55,10 +55,10 @@ function getGitHubToken() {
     ? CONFIG.GITHUB_TOKEN : null;
 }
 
-function buildLinkedInURL(query) {
+function buildLinkedInURL(query, dateRange) {
   const params = new URLSearchParams({
     keywords: query,
-    datePosted: '"past-24h"',
+    datePosted: dateRange || '"past-week"',
   });
   return `https://www.linkedin.com/search/results/content/?${params.toString()}`;
 }

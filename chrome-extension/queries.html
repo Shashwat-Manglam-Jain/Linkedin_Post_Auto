@@ -62,6 +62,16 @@
     .tab-btn.active { background: #0a66c2; color: white; border-color: #0a66c2; }
     .tab-btn:hover:not(.active) { background: #f0f7ff; }
     #queryCount { font-size: 13px; color: #666; }
+    #dateRange {
+      padding: 7px 10px;
+      border-radius: 16px;
+      border: 1px solid #ccc;
+      font-size: 12px;
+      font-weight: 600;
+      color: #555;
+      background: white;
+      cursor: pointer;
+    }
     #openAllBtn {
       padding: 8px 16px;
       border-radius: 16px;
@@ -171,7 +181,12 @@
         <button class="tab-btn active" data-tab="global">Global</button>
         <button class="tab-btn" data-tab="india">India</button>
       </div>
-      <span id="queryCount">30 queries</span>
+      <span id="queryCount">25 queries</span>
+      <select id="dateRange">
+        <option value="&quot;past-24h&quot;">Past 24h</option>
+        <option value="&quot;past-week&quot;" selected>Past Week</option>
+        <option value="&quot;past-month&quot;">Past Month</option>
+      </select>
       <button id="openAllBtn">Open All</button>
     </div>
     <div id="queryList" class="query-list"></div>

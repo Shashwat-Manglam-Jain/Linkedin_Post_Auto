@@ -2,72 +2,66 @@ document.getElementById("backBtn").addEventListener("click", () => window.close(
 
 const GLOBAL_QUERIES = [
   // AI/ML (4)
-  'hiring AI engineer remote "send resume" OR "email" OR "drop resume"',
-  'hiring machine learning engineer remote "share resume" OR "email" OR "apply"',
-  'GenAI developer remote hiring "send resume" OR "email" OR "looking for"',
-  'LLM engineer remote hiring "share resume" OR "email" OR "drop CV"',
+  '"AI engineer" OR "ML engineer" "send your resume" OR "drop your resume" OR "share your resume" "@gmail.com" OR "@outlook.com" OR "@yahoo.com"',
+  '"machine learning" OR "deep learning" "urgently hiring" OR "immediate requirement" "send resume to" OR "mail your resume"',
+  '"GenAI" OR "generative AI" OR "LLM" "looking for" OR "we are hiring" "resume to" OR "cv to" OR "email at"',
+  '"artificial intelligence" OR "NLP" "experience" "send resume" OR "share CV" OR "drop resume" "years"',
   // Data Science (3)
-  'hiring data scientist remote "send resume" OR "email" OR "share resume"',
-  'data analyst remote hiring "email" OR "send resume" OR "looking for"',
-  'data analytics remote hiring "share resume" OR "email" OR "apply"',
+  '"data scientist" "send your resume" OR "drop your resume" OR "share your resume" "@gmail.com" OR "@outlook.com"',
+  '"data analyst" OR "data analytics" "urgently hiring" OR "immediate" "send resume to" OR "mail your resume"',
+  '"data science" "looking for" OR "we are hiring" "experience" "resume to" OR "email at" "years"',
   // Data Engineering (2)
-  'hiring data engineer remote "email" OR "send resume" OR "share CV"',
-  'ETL developer remote hiring "email" OR "send resume" OR "data pipeline"',
+  '"data engineer" OR "ETL" "send your resume" OR "drop your resume" "experience" "@gmail.com" OR "@outlook.com"',
+  '"data pipeline" OR "data engineer" "urgently hiring" OR "looking for" "send resume to" OR "mail your resume"',
   // Python (3)
-  'hiring python developer remote "email" OR "send resume" OR "drop CV"',
-  'python backend developer remote "email" OR "send resume" OR "looking for"',
-  'python engineer remote hiring "share resume" OR "email" OR "apply"',
-  // Django/FastAPI (2)
-  'hiring django developer remote "email" OR "send resume" OR "backend"',
-  'fastapi developer remote hiring "email" OR "send resume" OR "looking for"',
+  '"python developer" "send your resume" OR "drop your resume" OR "share your resume" "@gmail.com" OR "@outlook.com"',
+  '"python" "backend" OR "developer" "urgently hiring" OR "immediate" "send resume to" OR "mail your resume"',
+  '"python" "django" OR "fastapi" OR "flask" "looking for" OR "hiring" "resume to" OR "email at"',
   // DevOps (3)
-  'hiring devops engineer remote "email" OR "send resume" OR "cloud"',
-  'cloud engineer remote hiring "email" OR "send resume" OR "AWS" OR "azure"',
-  'SRE engineer remote hiring "email" OR "send resume" OR "kubernetes"',
-  // QA/Tester (3)
-  'hiring QA engineer remote "email" OR "send resume" OR "selenium"',
-  'automation tester remote hiring "email" OR "send resume" OR "playwright"',
-  'software tester remote hiring "email" OR "send resume" OR "testing"',
-  // Frontend (3)
-  'hiring frontend developer remote "email" OR "send resume" OR "react"',
-  'react developer remote hiring "email" OR "send resume" OR "angular"',
-  'frontend engineer remote hiring "email" OR "send resume" OR "vue" OR "HTML"',
-  // React Native (2)
-  'hiring react native developer remote "email" OR "send resume" OR "mobile"',
-  'mobile app developer remote hiring "email" OR "send resume" OR "react native"',
+  '"devops engineer" OR "cloud engineer" "send your resume" OR "drop your resume" "@gmail.com" OR "@outlook.com"',
+  '"AWS" OR "azure" OR "GCP" "devops" OR "cloud" "urgently hiring" OR "immediate" "send resume to" OR "mail"',
+  '"kubernetes" OR "docker" OR "terraform" "hiring" OR "looking for" "resume to" OR "email at" "experience"',
+  // QA/Tester (2)
+  '"QA engineer" OR "test engineer" "send your resume" OR "drop your resume" "@gmail.com" OR "@outlook.com"',
+  '"automation testing" OR "selenium" OR "playwright" "hiring" OR "looking for" "send resume to" OR "email"',
+  // Frontend (2)
+  '"frontend developer" OR "react developer" "send your resume" OR "drop your resume" "@gmail.com" OR "@outlook.com"',
+  '"react" OR "angular" OR "vue" "frontend" "hiring" OR "looking for" "send resume to" OR "email at"',
+  // React Native (1)
+  '"react native" OR "mobile developer" "send your resume" OR "drop your resume" "hiring" OR "looking for"',
   // Full Stack (3)
-  'hiring full stack developer remote "email" OR "send resume" OR "node"',
-  'MERN stack developer remote hiring "email" OR "send resume" OR "looking for"',
-  'full stack engineer remote hiring "email" OR "send resume" OR "backend"',
-  // Broad (2)
-  'hiring software developer remote "send resume" OR "email" OR "apply"',
-  'hiring software engineer remote "share resume" OR "email" OR "looking for"',
+  '"full stack developer" OR "fullstack" "send your resume" OR "drop your resume" "@gmail.com" OR "@outlook.com"',
+  '"MERN" OR "MEAN" OR "node.js" "hiring" OR "looking for" "send resume to" OR "mail your resume"',
+  '"full stack" "experience" "looking for" OR "we are hiring" "resume to" OR "email at" "years"',
+  // Software Engineer (2)
+  '"software engineer" OR "software developer" "send your resume" OR "drop your resume" "@gmail.com" OR "@outlook.com"',
+  '"software engineer" "experience" "urgently hiring" OR "immediate requirement" "send resume to" OR "email"',
 ];
 
 const INDIA_QUERIES = [
   // Indore (5)
-  'hiring AI engineer Indore "send resume" OR "email" OR "apply"',
-  'hiring python developer Indore "email" OR "send resume" OR "looking for"',
-  'hiring full stack developer Indore "email" OR "send resume" OR "node"',
-  'hiring devops engineer Indore "email" OR "send resume" OR "cloud"',
-  'hiring data scientist Indore "email" OR "send resume" OR "share resume"',
+  '"AI" OR "ML" OR "python" Indore "hiring" OR "looking for" "send resume" OR "drop resume" OR "email"',
+  '"python developer" OR "full stack" Indore "hiring" "send your resume" OR "mail your resume"',
+  '"devops" OR "cloud" Indore "hiring" OR "looking for" "send resume" OR "email at"',
+  '"data scientist" OR "data analyst" Indore "hiring" "send resume" OR "email"',
+  '"software" OR "developer" Indore "hiring" OR "urgently" "resume to" OR "email at"',
   // Bhopal (5)
-  'hiring AI engineer Bhopal "send resume" OR "email" OR "apply"',
-  'hiring python developer Bhopal "email" OR "send resume" OR "looking for"',
-  'hiring full stack developer Bhopal "email" OR "send resume" OR "node"',
-  'hiring devops engineer Bhopal "email" OR "send resume" OR "cloud"',
-  'hiring data scientist Bhopal "email" OR "send resume" OR "share resume"',
+  '"AI" OR "ML" OR "python" Bhopal "hiring" OR "looking for" "send resume" OR "drop resume" OR "email"',
+  '"python developer" OR "full stack" Bhopal "hiring" "send your resume" OR "mail your resume"',
+  '"devops" OR "cloud" Bhopal "hiring" OR "looking for" "send resume" OR "email at"',
+  '"data scientist" OR "data analyst" Bhopal "hiring" "send resume" OR "email"',
+  '"software" OR "developer" Bhopal "hiring" OR "urgently" "resume to" OR "email at"',
   // All India (10)
-  'hiring AI engineer India "send resume" OR "email" OR "drop resume"',
-  'GenAI developer India hiring "send resume" OR "email" OR "looking for"',
-  'hiring python developer India "email" OR "send resume" OR "drop CV"',
-  'hiring data scientist India "email" OR "send resume" OR "share resume"',
-  'hiring data engineer India "email" OR "send resume" OR "share CV"',
-  'hiring devops engineer India "email" OR "send resume" OR "cloud"',
-  'hiring QA tester India "email" OR "send resume" OR "selenium"',
-  'hiring frontend developer India "email" OR "send resume" OR "react"',
-  'hiring react native developer India "email" OR "send resume" OR "mobile"',
-  'hiring full stack developer India "email" OR "send resume" OR "node"',
+  '"AI engineer" OR "ML engineer" India "send your resume" OR "drop your resume" "@gmail.com" OR "@outlook.com"',
+  '"GenAI" OR "LLM" OR "deep learning" India "hiring" "send resume to" OR "mail your resume"',
+  '"python developer" India "send your resume" OR "drop your resume" "@gmail.com" OR "@outlook.com"',
+  '"data scientist" India "send your resume" OR "drop your resume" "experience" "years"',
+  '"data engineer" OR "ETL" India "hiring" OR "looking for" "send resume to" OR "email at"',
+  '"devops" OR "cloud engineer" India "send your resume" OR "drop your resume" "@gmail.com" OR "@outlook.com"',
+  '"QA engineer" OR "test engineer" India "hiring" "send resume to" OR "mail your resume"',
+  '"frontend" OR "react developer" India "hiring" "send your resume" OR "drop your resume"',
+  '"react native" OR "mobile developer" India "hiring" "send resume to" OR "email at"',
+  '"full stack" OR "MERN" India "send your resume" OR "drop your resume" "@gmail.com" OR "@outlook.com"',
 ];
 
 function getRegionLabel(query, group) {
@@ -105,7 +99,8 @@ function renderQueries() {
     `;
 
     item.querySelector(".q-open").addEventListener("click", () => {
-      const url = buildLinkedInURL(q);
+      const dateRange = document.getElementById("dateRange").value;
+      const url = buildLinkedInURL(q, dateRange);
       chrome.tabs.create({ url });
     });
 
@@ -126,8 +121,9 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
 
 document.getElementById("openAllBtn").addEventListener("click", () => {
   const queries = activeTab === "global" ? GLOBAL_QUERIES : INDIA_QUERIES;
+  const dateRange = document.getElementById("dateRange").value;
   queries.forEach((q, i) => {
-    setTimeout(() => chrome.tabs.create({ url: buildLinkedInURL(q), active: false }), i * 1500);
+    setTimeout(() => chrome.tabs.create({ url: buildLinkedInURL(q, dateRange), active: false }), i * 1500);
   });
 });
 

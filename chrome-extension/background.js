@@ -153,7 +153,7 @@ async function runSendJob(candidates, settings) {
       sendJob.message = `Validating ${i + 1}/${candidates.length}: ${email}`;
       broadcast(sendJob);
       try {
-        const vResp = await fetch(`${API_URL}/validate-email`, {
+        const vResp = await authFetch(`${API_URL}/validate-email`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, skip_smtp: true }),
@@ -182,12 +182,12 @@ async function runSendJob(candidates, settings) {
       form.append("to_email", email);
       form.append("role_key", roleKey);
       form.append("template_style", template);
-      form.append("experience_years", "1");
+      form.append("experience_years", settings.experienceYears || "4");
       form.append("hr_name", "");
       form.append("company_name", "");
       form.append("skip_validation", settings.shouldValidate ? "false" : "true");
 
-      const resp = await fetch(`${API_URL}/send-direct`, { method: "POST", body: form });
+      const resp = await authFetch(`${API_URL}/send-direct`, { method: "POST", body: form });
 
       if (!resp.ok) {
         sendJob.failed++;

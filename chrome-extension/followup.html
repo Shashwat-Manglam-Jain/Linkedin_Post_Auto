@@ -210,17 +210,17 @@
     </div>
     <div id="status" class="status">Select a date range and click Load</div>
     <div id="count" class="count"></div>
-    <div class="divider"></div>
-    <div id="emailList" class="email-list">
-      <div class="empty">No emails loaded yet. Select a filter and click Load.</div>
-    </div>
-    <div id="progressBar" class="progress-bar"><div class="fill" id="progressFill"></div></div>
     <div class="send-bar">
       <button id="sendFollowupBtn" disabled>Send Follow-up to All</button>
     </div>
+    <div id="progressBar" class="progress-bar"><div class="fill" id="progressFill"></div></div>
     <div class="info">
       Round-robin through 3 follow-up templates. Uses role from original send.
       After sending, updates followup_sent_at in GitHub DB.
+    </div>
+    <div class="divider"></div>
+    <div id="emailList" class="email-list">
+      <div class="empty">No emails loaded yet. Select a filter and click Load.</div>
     </div>
   </div>
   <script src="config.js"></script>

@@ -12,10 +12,10 @@ const API_URL = "https://mail-resume.vercel.app";
 const GITHUB_REPO = "Shashwat-Manglam-Jain/Linkedin_Post_Auto";
 const GITHUB_DB_PATH = "data/sent_emails.json";
 const GITHUB_DB_URL = `https://raw.githubusercontent.com/${GITHUB_REPO}/main/${GITHUB_DB_PATH}`;
+const GITHUB_PHONE_DB_PATH = "data/phone_contacts.json";
 
 const ROLE_TITLES = {
   ai_ml_data_science: "AI/ML & Data Science Engineer",
-  data_scientist: "Data Scientist",
   python_developer: "Python Developer",
   cloud_devops_engineer: "DevOps Engineer",
   full_stack_developer: "Full-Stack Python Developer",
@@ -26,11 +26,13 @@ const ROLE_TITLES = {
   frontend_developer: "Frontend Developer",
   software_engineer: "Software Engineer",
   seo_digital_marketing: "Digital Marketing Specialist",
+  data_analytics: "Data Analyst / Business Intelligence",
 };
 
 const QUERY_ROLE_MAP = [
   { keywords: ["AI", "ML", "GenAI", "LLM", "machine learning", "deep learning", "artificial intelligence"], roles: ["ai_ml_data_science"] },
-  { keywords: ["data scientist", "data science", "data analytics", "data analyst"], roles: ["data_scientist", "ai_ml_data_science"] },
+  { keywords: ["data scientist", "data science"], roles: ["ai_ml_data_science"] },
+  { keywords: ["data analytics", "data analyst", "business analyst", "business intelligence", "power BI", "tableau", "reporting analyst", "SQL analyst"], roles: ["data_analytics", "ai_ml_data_science"] },
   { keywords: ["data engineer", "ETL", "data pipeline"], roles: ["data_engineer", "python_developer"] },
   { keywords: ["python developer", "python engineer"], roles: ["python_developer"] },
   { keywords: ["django", "fastapi", "flask"], roles: ["python_developer", "backend_engineer"] },
@@ -56,12 +58,79 @@ function getGitHubToken() {
     ? CONFIG.GITHUB_TOKEN : null;
 }
 
-function buildLinkedInURL(query, dateRange) {
-  const params = new URLSearchParams({
-    keywords: query,
-    datePosted: dateRange || '"past-24h"',
+function getAppPassword() {
+  return (typeof CONFIG !== "undefined" && CONFIG.APP_PASSWORD) ? CONFIG.APP_PASSWORD : null;
+}
+
+async function apiLogin() {
+  const password = getAppPassword();
+  if (!password) return null;
+  const resp = await fetch(`${API_URL}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password }),
   });
-  return `https://www.linkedin.com/search/results/content/?${params.toString()}`;
+  if (!resp.ok) throw new Error(`Auth login failed: ${resp.status}`);
+  const data = await resp.json();
+  await chrome.storage.local.set({
+    jwt_access: data.access_token,
+    jwt_refresh: data.refresh_token,
+    jwt_expires: Date.now() + (data.expires_in - 60) * 1000,
+  });
+  return data.access_token;
+}
+
+async function apiRefreshToken() {
+  const stored = await chrome.storage.local.get("jwt_refresh");
+  if (!stored.jwt_refresh) return apiLogin();
+  try {
+    const resp = await fetch(`${API_URL}/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh_token: stored.jwt_refresh }),
+    });
+    if (!resp.ok) return apiLogin();
+    const data = await resp.json();
+    await chrome.storage.local.set({
+      jwt_access: data.access_token,
+      jwt_expires: Date.now() + (data.expires_in - 60) * 1000,
+    });
+    return data.access_token;
+  } catch {
+    return apiLogin();
+  }
+}
+
+async function getAuthToken() {
+  if (!getAppPassword()) return null;
+  const stored = await chrome.storage.local.get(["jwt_access", "jwt_expires"]);
+  if (stored.jwt_access && stored.jwt_expires && Date.now() < stored.jwt_expires) {
+    return stored.jwt_access;
+  }
+  return apiRefreshToken();
+}
+
+async function authFetch(url, opts = {}) {
+  const token = await getAuthToken();
+  if (token) {
+    opts.headers = opts.headers || {};
+    opts.headers["Authorization"] = `Bearer ${token}`;
+  }
+  let resp = await fetch(url, opts);
+  if (resp.status === 401 && token) {
+    const newToken = await apiLogin();
+    if (newToken) {
+      opts.headers["Authorization"] = `Bearer ${newToken}`;
+      resp = await fetch(url, opts);
+    }
+  }
+  return resp;
+}
+
+function buildLinkedInURL(query, dateRange) {
+  const kw = encodeURIComponent(query);
+  const dp = encodeURIComponent(dateRange || '"past-24h"');
+  return `https://www.linkedin.com/search/results/content/?keywords=${kw}&datePosted=${dp}&origin=FACETED_SEARCH`;
 }
 
 async function fetchGitHubDB() {
@@ -107,6 +176,69 @@ async function pushGitHubDB(records) {
           content: encoded,
           sha: fileData.sha,
         }),
+      }
+    );
+
+    if (putResp.ok) return await putResp.json();
+    if (putResp.status === 409 && attempt < 2) continue;
+    throw new Error(`Push failed: ${putResp.status}`);
+  }
+}
+
+async function fetchPhoneDB() {
+  const token = getGitHubToken();
+  const headers = { Accept: "application/vnd.github.v3+json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  try {
+    const resp = await fetch(
+      `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_PHONE_DB_PATH}`,
+      { headers }
+    );
+    if (resp.status === 404) return [];
+    if (!resp.ok) throw new Error(`GitHub fetch failed: ${resp.status}`);
+    const fileData = await resp.json();
+    const decoded = decodeURIComponent(escape(atob(fileData.content.replace(/\n/g, ""))));
+    return JSON.parse(decoded);
+  } catch (e) {
+    if (e.message.includes("404")) return [];
+    throw e;
+  }
+}
+
+async function pushPhoneDB(records) {
+  const token = getGitHubToken();
+  if (!token) throw new Error("No GitHub token in config.js");
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let sha = null;
+    try {
+      const getResp = await fetch(
+        `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_PHONE_DB_PATH}`,
+        { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.v3+json" } }
+      );
+      if (getResp.ok) {
+        const fileData = await getResp.json();
+        sha = fileData.sha;
+      }
+    } catch (_) {}
+
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(records, null, 2))));
+    const body = {
+      message: "Update phone_contacts.json from extension",
+      content: encoded,
+    };
+    if (sha) body.sha = sha;
+
+    const putResp = await fetch(
+      `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_PHONE_DB_PATH}`,
+      {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: "application/vnd.github.v3+json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(body),
       }
     );
 

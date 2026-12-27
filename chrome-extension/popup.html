@@ -247,6 +247,13 @@
     .tag.invalid { background: #f3e5f5; color: #7b1fa2; }
     .tag.sent { background: #e3f2fd; color: #1565c0; }
     .tag.fail { background: #fce4ec; color: #c62828; }
+    .tag.phone-tag { background: #e0f2f1; color: #00695c; }
+    .phone-section { padding: 0 18px; }
+    .phone-section .count {
+      color: #00695c;
+      font-size: 18px;
+      padding: 6px 0 2px;
+    }
     .empty {
       padding: 28px 18px;
       text-align: center;
@@ -298,7 +305,7 @@
     </div>
   </div>
   <div class="nav-bar">
-    <button class="nav-btn" id="navQueries">Queries (50)</button>
+    <button class="nav-btn" id="navQueries">Queries (33+22)</button>
     <button class="nav-btn followup" id="navFollowup">Follow-up</button>
   </div>
   <div class="controls">
@@ -313,18 +320,10 @@
     <button id="syncBtn">Sync DB</button>
   </div>
   <div class="divider"></div>
-  <div id="copiedMsg" class="copied">Copied to clipboard!</div>
-  <div id="count" class="count" style="display:none"></div>
-  <div id="stats" class="stats">
-    <span><b id="statNew">0</b> new</span>
-    <span><b id="statSkip">0</b> skipped</span>
-    <span><b id="statSent">0</b> sent</span>
-  </div>
   <div id="sendSection" class="send-section">
     <label>Resume / Role</label>
     <select id="roleSelect">
       <option value="ai_ml_data_science">AI/ML & Data Science Engineer</option>
-      <option value="data_scientist">Data Scientist</option>
       <option value="python_developer">Python Developer</option>
       <option value="cloud_devops_engineer">DevOps Engineer</option>
       <option value="full_stack_developer">Full-Stack Python Developer</option>
@@ -335,8 +334,22 @@
       <option value="frontend_developer">Frontend Developer</option>
       <option value="software_engineer">Software Engineer</option>
       <option value="seo_digital_marketing">Digital Marketing Specialist</option>
+      <option value="data_analytics">Data Analyst / BI</option>
     </select>
     <div id="roleInfo" class="role-info"></div>
+    <label>Experience (years)</label>
+    <select id="expSelect">
+      <option value="1">1 year</option>
+      <option value="2">2 years</option>
+      <option value="3">3 years</option>
+      <option value="4" selected>4 years</option>
+      <option value="5">5 years</option>
+      <option value="6">6 years</option>
+      <option value="7">7 years</option>
+      <option value="8">8 years</option>
+      <option value="9">9 years</option>
+      <option value="10">10 years</option>
+    </select>
     <div class="toggle-row">
       <label class="toggle-label" for="validateToggle">Verify emails before sending</label>
       <label class="switch">
@@ -351,8 +364,19 @@
   </div>
   <div id="sendProgress" class="send-progress"></div>
   <div id="progressBar" class="progress-bar"><div class="fill" id="progressFill"></div></div>
+  <div id="copiedMsg" class="copied">Copied to clipboard!</div>
+  <div id="count" class="count" style="display:none"></div>
+  <div id="stats" class="stats">
+    <span><b id="statNew">0</b> new</span>
+    <span><b id="statSkip">0</b> skipped</span>
+    <span><b id="statSent">0</b> sent</span>
+  </div>
   <div id="emailList" class="email-list"></div>
   <div id="empty" class="empty">No emails found yet.<br>Open any page and click "Scroll & Scrape".</div>
+  <div class="phone-section">
+    <div id="phoneCount" class="count" style="display:none"></div>
+    <div id="phoneList" class="email-list"></div>
+  </div>
   <script src="config.js"></script>
   <script src="shared.js"></script>
   <script src="popup.js"></script>

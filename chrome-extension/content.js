@@ -9,6 +9,7 @@ if (window.__emailScrollAbort) {
 (function () {
 
 const EMAIL_RE = /[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g;
+const PHONE_RE = /(?:\+?\d{1,3}[\s\-.]?)?\(?\d{2,4}\)?[\s\-.]?\d{3,4}[\s\-.]?\d{3,4}/g;
 
 const SKIP_DOMAINS = new Set([
   "example.com", "sentry.io", "wixpress.com", "github.com",
@@ -42,6 +43,29 @@ function isValidEmail(email) {
   if (FILE_EXT_RE.test(lower)) return false;
   if (local.length < 3 || domain.length < 4) return false;
   return true;
+}
+
+function isValidPhone(raw) {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length < 7 || digits.length > 15) return false;
+  if (/^0{4,}/.test(digits)) return false;
+  if (/^(\d)\1{6,}$/.test(digits)) return false;
+  return true;
+}
+
+function extractPhones() {
+  const seen = new Set();
+  const valid = [];
+  const text = document.body.innerText || document.body.textContent || "";
+  const matches = text.match(PHONE_RE) || [];
+  for (const m of matches) {
+    const digits = m.replace(/\D/g, "");
+    if (!seen.has(digits) && isValidPhone(m)) {
+      seen.add(digits);
+      valid.push(m.trim());
+    }
+  }
+  return valid;
 }
 
 function extractEmails() {
@@ -176,10 +200,12 @@ async function humanScroll() {
     if (noGrowth >= 15) {
       scrolling = false;
       const emails = extractEmails();
+      const phones = extractPhones();
       try {
         chrome.runtime.sendMessage({
           type: "SCROLL_DONE",
           emails,
+          phones,
           count: emails.length,
         });
       } catch (_) {}
@@ -195,10 +221,12 @@ function messageHandler(msg, sender, sendResponse) {
   } else if (msg.type === "STOP_SCROLL") {
     stopScrolling();
     const emails = extractEmails();
-    sendResponse({ status: "stopped", emails, count: emails.length });
+    const phones = extractPhones();
+    sendResponse({ status: "stopped", emails, phones, count: emails.length });
   } else if (msg.type === "GET_EMAILS") {
     const emails = extractEmails();
-    sendResponse({ emails, count: emails.length });
+    const phones = extractPhones();
+    sendResponse({ emails, phones, count: emails.length });
   }
   return true;
 }

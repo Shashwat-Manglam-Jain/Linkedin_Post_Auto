@@ -1,6 +1,6 @@
 document.getElementById("backBtn").addEventListener("click", () => window.close());
 
-// LinkedIn geo URNs for developed nations
+// LinkedIn geo URNs for developed nations (kept for future use — post search doesn't support geo filter yet)
 const DEVELOPED_GEO_URNS = [
   // North America
   "103644278",  // USA
@@ -45,74 +45,95 @@ const DEVELOPED_GEO_URNS = [
 const GLOBAL_TILES = [
   {
     title: "AI / ML / GenAI / Data Science",
-    roles: ["ai_ml_data_science", "data_scientist"],
+    roles: ["ai_ml_data_science"],
     queries: [
-      '#hiring AI OR ML OR "data scientist" OR GenAI remote OR WFH OR freelance "send resume" OR "drop resume" OR "email at"',
-      '#hiring "machine learning" OR LLM OR NLP OR "deep learning" remote OR "work from home" OR contract "resume" OR "cv to"',
+      '#hiring "AI engineer" OR "machine learning" OR "data scientist" remote "send your resume to" OR "email me"',
+      '"we are hiring" OR "join my team" LLM OR NLP OR "deep learning" remote OR WFH',
+      '#hiring GenAI OR "computer vision" OR "prompt engineer" remote "send your resume to" OR "email me"',
+      '"we are hiring" OR "join my team" ChatGPT OR "LLM engineer" OR "data science" remote OR WFH',
+    ],
+  },
+  {
+    title: "Data Analytics / BI",
+    roles: ["data_analytics", "ai_ml_data_science"],
+    queries: [
+      '#hiring "data analyst" OR "data analytics" OR "business analyst" remote "send your resume to" OR "email me"',
+      '"we are hiring" OR "join my team" "data analytics" OR "power BI" OR tableau remote OR WFH',
+      '#hiring "business intelligence" OR "SQL analyst" OR "reporting analyst" remote "send your resume to" OR "email me"',
     ],
   },
   {
     title: "Python / Backend",
-    roles: ["python_developer"],
+    roles: ["python_developer", "backend_engineer"],
     queries: [
-      '#hiring python OR django OR fastapi developer remote OR WFH OR freelance "send resume" OR "drop resume" OR "email at"',
-      '#hiring "python developer" OR "backend developer" remote OR "work from home" OR contract "resume" OR "cv to"',
+      '#hiring "python developer" OR django OR fastapi remote "send your resume to" OR "email me"',
+      '"we are hiring" OR "join my team" python OR flask developer remote OR WFH',
+      '#hiring "backend developer" OR "backend engineer" OR API remote "send your resume to" OR "email me"',
+      '"we are hiring" OR "join my team" backend OR microservices OR REST remote OR WFH',
     ],
   },
   {
     title: "Full Stack / MERN / Node",
     roles: ["full_stack_developer", "software_engineer"],
     queries: [
-      '#hiring "full stack" OR MERN OR node.js developer remote OR WFH OR freelance "send resume" OR "drop resume" OR "email at"',
-      '#hiring fullstack OR "full stack engineer" remote OR "work from home" OR contract "resume" OR "cv to"',
+      '#hiring "full stack" OR MERN OR "node.js developer" remote "send your resume to" OR "email me"',
+      '"we are hiring" OR "join my team" fullstack OR "full stack engineer" remote OR WFH',
+      '#hiring startup OR "founding engineer" "full stack" remote "send your resume to" OR "email me"',
     ],
   },
   {
     title: "DevOps / Cloud / SRE",
     roles: ["cloud_devops_engineer"],
     queries: [
-      '#hiring devops OR "cloud engineer" OR AWS OR azure remote OR WFH OR freelance "send resume" OR "drop resume" OR "email at"',
-      '#hiring SRE OR kubernetes OR terraform OR docker remote OR "work from home" OR contract "resume" OR "cv to"',
+      '#hiring devops OR "cloud engineer" OR AWS OR kubernetes remote "send your resume to" OR "email me"',
+      '"we are hiring" OR "join my team" SRE OR terraform OR docker remote OR WFH',
+      '#hiring azure OR GCP OR "cloud architect" OR ansible remote "send your resume to" OR "email me"',
     ],
   },
   {
     title: "Frontend / React / Angular",
     roles: ["frontend_developer", "software_engineer"],
     queries: [
-      '#hiring frontend OR react OR angular OR vue developer remote OR WFH OR freelance "send resume" OR "drop resume" OR "email at"',
-      '#hiring "frontend engineer" OR "react developer" OR "UI developer" remote OR "work from home" OR contract "resume" OR "cv to"',
+      '#hiring "frontend developer" OR "react developer" OR angular remote "send your resume to" OR "email me"',
+      '"we are hiring" OR "join my team" frontend OR vue OR "UI developer" remote OR WFH',
+      '#hiring "react native" OR "mobile developer" OR flutter remote "send your resume to" OR "email me"',
     ],
   },
   {
     title: "React Native / Mobile",
     roles: ["react_native_developer", "software_engineer"],
     queries: [
-      '#hiring "react native" OR iOS OR android OR flutter remote OR WFH OR freelance "send resume" OR "drop resume" OR "email at"',
-      '#hiring "mobile developer" OR "app developer" remote OR "work from home" OR contract "resume" OR "cv to"',
+      '#hiring "react native" OR flutter OR "mobile developer" remote "send your resume to" OR "email me"',
+      '"we are hiring" OR "join my team" iOS OR android OR "app developer" remote OR WFH',
+      '#hiring "mobile app" OR "cross platform" OR swift remote "send your resume to" OR "email me"',
     ],
   },
   {
     title: "Data Engineer / ETL",
     roles: ["data_engineer", "python_developer"],
     queries: [
-      '#hiring "data engineer" OR ETL OR spark OR "data pipeline" remote OR WFH OR freelance "send resume" OR "drop resume" OR "email at"',
-      '#hiring "data engineering" OR airflow OR snowflake remote OR "work from home" OR contract "resume" OR "cv to"',
+      '#hiring "data engineer" OR ETL OR spark OR "data pipeline" remote "send your resume to" OR "email me"',
+      '"we are hiring" OR "join my team" "data engineering" OR airflow OR snowflake remote OR WFH',
+      '#hiring "big data" OR kafka OR databricks remote "send your resume to" OR "email me"',
     ],
   },
   {
     title: "QA / Testing / Automation",
     roles: ["software_tester_qa", "software_engineer"],
     queries: [
-      '#hiring QA OR "test engineer" OR selenium OR playwright remote OR WFH OR freelance "send resume" OR "drop resume" OR "email at"',
-      '#hiring "automation testing" OR SDET OR "quality assurance" remote OR "work from home" OR contract "resume" OR "cv to"',
+      '#hiring "test engineer" OR SDET OR "quality assurance" OR selenium remote "send your resume to" OR "email me"',
+      '"we are hiring" OR "join my team" QA OR "automation testing" OR playwright remote OR WFH',
+      '#hiring "test automation" OR cypress OR "manual testing" remote "send your resume to" OR "email me"',
     ],
   },
   {
-    title: "Software Engineer",
-    roles: ["software_engineer"],
+    title: "Software Engineer / Freelance",
+    roles: ["software_engineer", "full_stack_developer"],
     queries: [
-      '#hiring "software engineer" OR "software developer" remote OR WFH OR freelance "send resume" OR "drop resume" OR "email at"',
-      '#hiring developer OR engineer project OR contract OR remote OR "work from home" "resume" OR "cv to"',
+      '#hiring "software engineer" OR "software developer" remote "send your resume to" OR "email me"',
+      '"we are hiring" OR "join my team" developer OR engineer remote OR freelance',
+      '#hiring freelance OR contract OR C2C developer OR engineer remote "send your resume to" OR "email me"',
+      '"looking for" OR "need a" freelancer OR contractor developer remote "years experience"',
     ],
   },
 ];
@@ -121,19 +142,32 @@ const INDIA_TILES = [
   {
     title: "AI / ML / Data Science",
     region: "India",
-    roles: ["ai_ml_data_science", "data_scientist"],
+    roles: ["ai_ml_data_science"],
     queries: [
-      '#hiring AI OR ML OR "data scientist" OR GenAI India "send resume" OR "drop resume" OR "email"',
-      '#hiring "machine learning" OR LLM OR NLP India "resume" OR "cv to" OR "email at"',
+      '#hiring "AI engineer" OR "machine learning" OR "data scientist" India "send your resume to" OR "email me"',
+      '"we are hiring" OR "immediate joiner" LLM OR NLP OR "data science" India "years experience"',
+      '#hiring GenAI OR "computer vision" OR "prompt engineer" India "send your resume to" OR "email me"',
+      '"we are hiring" OR "immediate joiner" ChatGPT OR "deep learning" OR OCR India "years experience"',
+    ],
+  },
+  {
+    title: "Data Analytics / BI",
+    region: "India",
+    roles: ["data_analytics", "ai_ml_data_science"],
+    queries: [
+      '#hiring "data analyst" OR "data analytics" OR "business analyst" India "send your resume to" OR "email me"',
+      '"we are hiring" OR "immediate joiner" "data analytics" OR "power BI" OR tableau India "years experience"',
     ],
   },
   {
     title: "Python / Full Stack / Backend",
     region: "India",
-    roles: ["python_developer", "full_stack_developer"],
+    roles: ["python_developer", "full_stack_developer", "backend_engineer"],
     queries: [
-      '#hiring python OR django OR "full stack" OR MERN India "send resume" OR "drop resume" OR "email"',
-      '#hiring developer OR engineer python OR node.js India "resume" OR "cv to" OR "email at"',
+      '#hiring python OR django OR fastapi India "send your resume to" OR "email me"',
+      '"we are hiring" OR "immediate joiner" "python developer" OR "backend developer" India "years experience"',
+      '#hiring "full stack" OR MERN OR node.js India "send your resume to" OR "email me"',
+      '"we are hiring" OR "immediate joiner" fullstack OR "full stack engineer" India "years experience"',
     ],
   },
   {
@@ -141,26 +175,32 @@ const INDIA_TILES = [
     region: "India",
     roles: ["cloud_devops_engineer", "software_tester_qa"],
     queries: [
-      '#hiring devops OR "cloud engineer" OR AWS OR QA India "send resume" OR "drop resume" OR "email"',
-      '#hiring kubernetes OR selenium OR testing OR azure India "resume" OR "cv to" OR "email at"',
+      '#hiring devops OR "cloud engineer" OR AWS OR kubernetes India "send your resume to" OR "email me"',
+      '"we are hiring" OR "immediate joiner" terraform OR docker OR azure India "years experience"',
+      '#hiring QA OR "test engineer" OR SDET OR selenium India "send your resume to" OR "email me"',
+      '"we are hiring" OR "immediate joiner" "automation testing" OR playwright India "years experience"',
     ],
   },
   {
     title: "Frontend / Mobile / Software",
     region: "India",
-    roles: ["frontend_developer", "software_engineer"],
+    roles: ["frontend_developer", "react_native_developer", "software_engineer"],
     queries: [
-      '#hiring frontend OR react OR angular OR "react native" India "send resume" OR "drop resume" OR "email"',
-      '#hiring "software engineer" OR "software developer" OR mobile India "resume" OR "cv to" OR "email at"',
+      '#hiring frontend OR react OR angular OR "react native" India "send your resume to" OR "email me"',
+      '"we are hiring" OR "immediate joiner" "software engineer" OR mobile OR flutter India "years experience"',
+      '#hiring "data engineer" OR ETL OR spark OR airflow India "send your resume to" OR "email me"',
+      '"we are hiring" OR "immediate joiner" "software developer" OR "data pipeline" India "years experience"',
     ],
   },
   {
     title: "Indore / Bhopal",
     region: "Indore",
-    roles: ["ai_ml_data_science", "python_developer", "full_stack_developer"],
+    roles: ["ai_ml_data_science", "python_developer", "full_stack_developer", "software_engineer"],
     queries: [
-      '#hiring developer OR engineer Indore OR Bhopal "send resume" OR "drop resume" OR "email"',
-      '#hiring python OR AI OR "full stack" Indore OR Bhopal "resume" OR "cv to"',
+      '#hiring developer OR engineer Indore OR Bhopal "send your resume to" OR "email me"',
+      '"we are hiring" OR "immediate joiner" python OR AI OR "full stack" Indore OR Bhopal',
+      '#hiring "software engineer" OR devops OR frontend Indore OR Bhopal "send your resume to" OR "email me"',
+      '"we are hiring" OR "immediate joiner" react OR QA OR "data engineer" Indore OR Bhopal',
     ],
   },
 ];
@@ -172,21 +212,15 @@ function getDateRange() {
 }
 
 function buildGlobalURL(query) {
-  const geoArray = JSON.stringify(DEVELOPED_GEO_URNS);
-  const params = new URLSearchParams({
-    keywords: query,
-    datePosted: getDateRange(),
-    authorGeoUrn: geoArray,
-  });
-  return `https://www.linkedin.com/search/results/content/?${params.toString()}`;
+  const kw = encodeURIComponent(query);
+  const dp = encodeURIComponent(getDateRange());
+  return `https://www.linkedin.com/search/results/content/?keywords=${kw}&datePosted=${dp}&origin=FACETED_SEARCH`;
 }
 
 function buildIndiaURL(query) {
-  const params = new URLSearchParams({
-    keywords: query,
-    datePosted: getDateRange(),
-  });
-  return `https://www.linkedin.com/search/results/content/?${params.toString()}`;
+  const kw = encodeURIComponent(query);
+  const dp = encodeURIComponent(getDateRange());
+  return `https://www.linkedin.com/search/results/content/?keywords=${kw}&datePosted=${dp}&origin=FACETED_SEARCH`;
 }
 
 function renderTiles() {
@@ -212,7 +246,7 @@ function renderTiles() {
         <div class="q-row">
           <span class="q-num">${globalIdx}</span>
           <span class="q-text">${esc(q)}</span>
-          <button class="q-open" data-query="${esc(q)}">Open</button>
+          <button class="q-open" data-qi="${i}">Open</button>
         </div>`;
     });
 
@@ -223,19 +257,17 @@ function renderTiles() {
       </div>
       <div class="tile-roles">${regionTag}${roleTags}</div>
       <div class="tile-queries">${queryRows}</div>
-      <button class="tile-open-all" data-tile="${esc(tile.title)}">Open All ${tile.queries.length}</button>
+      <button class="tile-open-all">Open All ${tile.queries.length}</button>
     `;
 
-    // Individual open buttons
     el.querySelectorAll(".q-open").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const q = btn.getAttribute("data-query");
+        const q = tile.queries[parseInt(btn.dataset.qi)];
         const url = activeTab === "global" ? buildGlobalURL(q) : buildIndiaURL(q);
         chrome.tabs.create({ url });
       });
     });
 
-    // Open all in tile
     el.querySelector(".tile-open-all").addEventListener("click", () => {
       tile.queries.forEach((q, i) => {
         const url = activeTab === "global" ? buildGlobalURL(q) : buildIndiaURL(q);

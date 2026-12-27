@@ -26,6 +26,7 @@ const TEMPLATES = ["highlights", "professional", "key_highlights", "linkedin_inq
 const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
 
 let collectedEmails = [];
+let collectedPhones = [];
 let emailStatuses = {};
 let detectedRoles = null;
 
@@ -265,6 +266,62 @@ async function pushToGitHub() {
 
 // ── Rendering ───────────────────────────────────────────────────────
 
+function renderPhones(phones) {
+  collectedPhones = phones || [];
+  const phoneListEl = document.getElementById("phoneList");
+  const phoneCountEl = document.getElementById("phoneCount");
+  if (!phoneListEl || !phoneCountEl) return;
+  if (collectedPhones.length === 0) {
+    phoneCountEl.style.display = "none";
+    phoneListEl.innerHTML = "";
+    return;
+  }
+  phoneCountEl.style.display = "block";
+  phoneCountEl.innerHTML = `${collectedPhones.length} <span>phone numbers found</span>`;
+  phoneListEl.innerHTML = collectedPhones
+    .map((p) => {
+      const safe = esc(p);
+      return `<div class="email-item phone-item" title="Click to copy" data-phone="${safe}"><span>${safe}</span><span class="tag phone-tag">phone</span></div>`;
+    })
+    .join("");
+  phoneListEl.querySelectorAll(".phone-item").forEach((el) => {
+    el.addEventListener("click", () => {
+      navigator.clipboard.writeText(el.dataset.phone).then(() => {
+        const tag = el.querySelector(".tag");
+        tag.textContent = "copied!";
+        tag.className = "tag sent";
+        setTimeout(() => { tag.textContent = "phone"; tag.className = "tag phone-tag"; }, 1200);
+      });
+    });
+  });
+}
+
+async function savePhonesToGitHub(phones, sourceUrl) {
+  if (!phones || phones.length === 0) return;
+  const token = getGitHubToken();
+  if (!token) return;
+  try {
+    const existing = await fetchPhoneDB();
+    const existingDigits = new Set(existing.map((r) => (r.phone || "").replace(/\D/g, "")));
+    let added = 0;
+    for (const p of phones) {
+      const digits = p.replace(/\D/g, "");
+      if (existingDigits.has(digits)) continue;
+      existingDigits.add(digits);
+      existing.push({
+        phone: p,
+        source_url: sourceUrl || "",
+        found_at: new Date().toISOString(),
+        found_date: new Date().toISOString().split("T")[0],
+        contacted: false,
+        notes: "",
+      });
+      added++;
+    }
+    if (added > 0) await pushPhoneDB(existing);
+  } catch (_) {}
+}
+
 async function renderEmails(emails) {
   collectedEmails = emails;
   if (emails.length === 0) {
@@ -425,7 +482,12 @@ scrapeBtn.addEventListener("click", async () => {
   const resp = await sendMsg(activeTabId, { type: "GET_EMAILS" });
   if (resp && resp.emails) {
     renderEmails(resp.emails);
-    statusEl.textContent = `Found ${resp.emails.length} emails`;
+    renderPhones(resp.phones);
+    if (resp.phones && resp.phones.length > 0) {
+      const tab = await getActiveTab();
+      savePhonesToGitHub(resp.phones, tab?.url || "");
+    }
+    statusEl.textContent = `Found ${resp.emails.length} emails, ${(resp.phones || []).length} phones`;
   } else {
     statusEl.textContent = "No emails found on this page";
   }
@@ -472,7 +534,10 @@ startBtn.addEventListener("click", async () => {
 
   const poll = setInterval(async () => {
     const r = await sendMsg(activeTabId, { type: "GET_EMAILS" });
-    if (r && r.emails) renderEmails(r.emails);
+    if (r && r.emails) {
+      renderEmails(r.emails);
+      renderPhones(r.phones);
+    }
   }, 3000);
   stopBtn._poll = poll;
 });
@@ -481,7 +546,14 @@ stopBtn.addEventListener("click", async () => {
   if (stopBtn._poll) clearInterval(stopBtn._poll);
   if (activeTabId) {
     const resp = await sendMsg(activeTabId, { type: "STOP_SCROLL" });
-    if (resp && resp.emails) renderEmails(resp.emails);
+    if (resp && resp.emails) {
+      renderEmails(resp.emails);
+      renderPhones(resp.phones);
+      if (resp.phones && resp.phones.length > 0) {
+        const tab = await getActiveTab();
+        savePhonesToGitHub(resp.phones, tab?.url || "");
+      }
+    }
   }
   startBtn.disabled = false;
   stopBtn.disabled = true;
@@ -551,6 +623,7 @@ sendBtn.addEventListener("click", async () => {
     settings: {
       templateCounter: counter,
       shouldValidate: validateToggle.checked,
+      experienceYears: document.getElementById("expSelect").value,
     },
   });
 });
@@ -565,6 +638,10 @@ chrome.runtime.onMessage.addListener((msg) => {
     statusEl.textContent = "Done — reached bottom";
     statusEl.className = "status";
     renderEmails(msg.emails || []);
+    renderPhones(msg.phones || []);
+    if (msg.phones && msg.phones.length > 0) {
+      getActiveTab().then((tab) => savePhonesToGitHub(msg.phones, tab?.url || ""));
+    }
   }
 
   if (msg.type === "BG_PROGRESS") {
@@ -668,5 +745,8 @@ syncBtn.addEventListener("click", async () => {
   const injected = await ensureContentScript(tab);
   if (!injected) return;
   const resp = await sendMsg(tab.id, { type: "GET_EMAILS" });
-  if (resp && resp.emails) renderEmails(resp.emails);
+  if (resp && resp.emails) {
+    renderEmails(resp.emails);
+    renderPhones(resp.phones);
+  }
 })();

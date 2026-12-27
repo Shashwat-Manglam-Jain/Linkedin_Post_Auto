@@ -185,7 +185,7 @@ sendFollowupBtn.addEventListener("click", async () => {
       form.append("company_name", record.company || "");
       form.append("skip_validation", "true");
 
-      const resp = await fetch(`${API_URL}/send-direct`, { method: "POST", body: form });
+      const resp = await authFetch(`${API_URL}/send-direct`, { method: "POST", body: form });
 
       if (!resp.ok) {
         if (statusSpan) { statusSpan.textContent = "FAIL"; statusSpan.className = "e-status fail"; }
